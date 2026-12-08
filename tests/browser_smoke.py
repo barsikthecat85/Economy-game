@@ -28,10 +28,30 @@ def run():
             page.get_by_role('button',name='Начать кампанию').click()
             expect(page.locator('#game-title')).to_have_text('Кампания '+role)
             expect(page.locator('#turn-label')).to_have_text('Ход 0 / 49')
+            help_icon=page.locator('#kpis').get_by_role('button',name='Справка: Ключевая ставка')
+            help_icon.click()
+            dialog=page.get_by_role('dialog')
+            expect(dialog).to_be_visible()
+            expect(dialog).to_contain_text('Основная ставка')
+            page.keyboard.press('Escape')
+            expect(dialog).not_to_be_visible()
+            expect(help_icon).to_be_focused()
             for key in ('markets','firms','banks','budget','external','politics','news','sources','decision'):
                 page.locator('[data-section='+key+']').click()
                 expect(page.locator('#section h2')).to_be_visible()
                 assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1'),key
+            fields=page.locator('#decision-form .decision-field')
+            assert fields.count()==(3 if role=='cb' else 12)
+            for i in range(fields.count()):
+                row=fields.nth(i); inp=row.locator('input'); original=inp.input_value()
+                row.get_by_role('button',name='Справка:',exact=False).click()
+                expect(dialog).to_be_visible()
+                assert len(dialog.locator('#context-help-body').inner_text())>60
+                assert page.evaluate('document.documentElement.scrollWidth <= window.innerWidth + 1')
+                dialog.get_by_role('button',name='Закрыть').click()
+                expect(dialog).not_to_be_visible()
+                assert inp.input_value()==original
+                expect(page.locator('#turn-label')).to_have_text('Ход 0 / 49')
             if role=='cb': page.locator('#field-rate').fill('15')
             else: page.locator('#field-vat_delta').fill('1')
             page.get_by_role('button',name='Принять решение и завершить ход').click()
