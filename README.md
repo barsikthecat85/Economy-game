@@ -58,3 +58,7 @@ Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` the
 ## GAME-09 research (offline only)
 
 `python -m economy.research --seeds 20` runs the historical CPI diagnostic and paired scenario stress tests. See [GAME-09 audit](docs/game09.md). The web game remains engine 0.5.0; research candidate 0.6.0 is not enabled for players or existing saves.
+
+## GAME-09.2 research (offline only)
+
+`python -m economy.research09_2 --seeds 20` compares the unchanged GAME-09 research version with the candidate 0.6.1 and reports historical reference diagnostics. See [GAME-09.2](docs/game09_2.md). Production version and saves remain unchanged.
