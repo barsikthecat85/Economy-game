@@ -1,5 +1,6 @@
 """PostgreSQL storage; one transaction per command; no game state in process memory."""
 from contextlib import contextmanager
+from threading import BoundedSemaphore
 from hashlib import sha256, scrypt
 from hmac import compare_digest
 from pathlib import Path
@@ -31,16 +32,25 @@ def state(obj): return decode(json.dumps(obj,ensure_ascii=False))
 def decision(role,payload): return (CB if role=='cb' else Fin)(**payload)
 def finished(s,role): return s.turn>=49 or (s.institutions.cb_departed if role=='cb' else s.institutions.fin_departed)
 
+class DBBusy(RuntimeError): pass
+
 class DB:
     def __init__(self,dsn):
         if not dsn: raise ValueError('ECONOMY_DATABASE_URL required')
         self.dsn=dsn
+        limit=int(os.getenv('ECONOMY_DB_CONCURRENCY','3'))
+        if not 1<=limit<=3: raise ValueError('DB concurrency must be 1–3')
+        self.slots=BoundedSemaphore(limit)
     @contextmanager
     def tx(self):
-        with psycopg.connect(self.dsn,row_factory=dict_row,connect_timeout=5) as conn:
-            conn.execute("SET LOCAL statement_timeout = '10s'")
-            conn.execute("SET LOCAL lock_timeout = '5s'")
-            yield conn
+        if not self.slots.acquire(timeout=3): raise DBBusy('database busy')
+        try:
+            with psycopg.connect(self.dsn,row_factory=dict_row,connect_timeout=5) as conn:
+                conn.execute("SET LOCAL statement_timeout = '10s'")
+                conn.execute("SET LOCAL lock_timeout = '5s'")
+                yield conn
+        finally:
+            self.slots.release()
     def init(self):
         with self.tx() as c:
             c.execute("SELECT pg_advisory_xact_lock(6040701)")
