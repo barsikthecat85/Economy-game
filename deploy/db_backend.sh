@@ -16,6 +16,20 @@ db_admin(){
         runuser -u postgres -- psql -X -v ON_ERROR_STOP=1 -At "$@"
     fi
 }
+# Include this diagnostic connection, exclude background workers.
+db_connection_budget(){
+    local max=$1 super=$2 reserved=$3 clients=$4
+    local free=$((max-super-reserved-clients))
+    echo "DB connections: max=$max reserved=$((super+reserved)) clients=$clients ordinary_free=$free game_cap=4 remaining=$((free-4))"
+    [[ $((free-4)) -ge 8 ]]
+}
+db_capacity_check(){
+    local result max super reserved clients
+    result=$(db_admin -d postgres -c "SELECT current_setting('max_connections')::int,current_setting('superuser_reserved_connections')::int,coalesce(current_setting('reserved_connections',true),'0')::int,count(*) FILTER (WHERE backend_type IN ('client backend','walsender')) FROM pg_stat_activity") || return 1
+    IFS='|' read -r max super reserved clients <<<"$result"
+    for n in "$max" "$super" "$reserved" "$clients"; do [[ "$n" =~ ^[0-9]+$ ]] || return 1; done
+    db_connection_budget "$max" "$super" "$reserved" "$clients" || { echo 'STOP: fewer than 8 ordinary connections remain after game allocation' >&2; return 1; }
+}
 db_preflight(){
     if [[ "$DB_BACKEND" == docker ]]; then
         [[ $(docker inspect --format '{{.State.Running}}' "$DB_CONTAINER") == true ]] || return 1
@@ -26,8 +40,7 @@ db_preflight(){
     [[ $(db_admin -d postgres -c 'SELECT 1') == 1 ]] || return 1
     [[ $(db_admin -d postgres -c "SELECT count(*) FROM pg_roles WHERE rolname='economy_game'") == 0 ]] || { echo 'STOP: DB role exists' >&2; return 1; }
     [[ $(db_admin -d postgres -c "SELECT count(*) FROM pg_database WHERE datname='economy_game'") == 0 ]] || { echo 'STOP: database exists' >&2; return 1; }
-    # Keep a connection margin; only the Economy role is subsequently capped.
-    [[ $(db_admin -d postgres -c "SELECT current_setting('max_connections')::int-count(*) FROM pg_stat_activity") -ge 20 ]] || { echo 'STOP: insufficient DB connection headroom' >&2; return 1; }
+    db_capacity_check || return 1
     db_admin -d postgres -c "SELECT current_setting('server_version'),current_setting('max_connections'),count(*) FROM pg_stat_activity"
 }
 db_create(){
@@ -35,11 +48,11 @@ db_create(){
         # Hex password, generated on VPS; only SCRAM verifier is sent in SQL.
         DB_PASSWORD=$(python3 -c 'import secrets; print(secrets.token_hex(32))')
         verifier=$(printf '%s' "$DB_PASSWORD" | python3 -c 'import sys,secrets,hashlib,hmac,base64; p=sys.stdin.buffer.read(); s=secrets.token_bytes(16); k=hashlib.pbkdf2_hmac("sha256",p,s,4096); c=hmac.digest(k,b"Client Key","sha256"); server=hmac.digest(k,b"Server Key","sha256"); b=lambda x:base64.b64encode(x).decode(); print("SCRAM-SHA-256$4096:"+b(s)+"$"+b(hashlib.sha256(c).digest())+":"+b(server))')
-        printf "CREATE ROLE economy_game LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 12 PASSWORD '%s';\n" "$verifier" | db_admin -d postgres
+        printf "CREATE ROLE economy_game LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 4 PASSWORD '%s';\n" "$verifier" | db_admin -d postgres
         unset verifier
         DB_DSN="postgresql://economy_game:$DB_PASSWORD@127.0.0.1:$DB_PORT/economy_game?connect_timeout=5"
     else
-        db_admin -d postgres -c 'CREATE ROLE economy_game LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 12'
+        db_admin -d postgres -c 'CREATE ROLE economy_game LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION NOBYPASSRLS CONNECTION LIMIT 4'
         DB_DSN='postgresql:///economy_game?user=economy_game'
     fi
     db_admin -d postgres -c 'CREATE DATABASE economy_game OWNER economy_game'
