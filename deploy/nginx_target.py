@@ -45,7 +45,7 @@ def discover(dump):
         if path in seen: continue
         seen.add(path)
         # Read actual active file rather than parsing concatenation separators.
-        if not path.is_relative_to('/etc/nginx'): raise ValueError('external nginx config; manual review required')
+        # Read external active includes (e.g. Certbot options), never edit them.
         content=path.read_text()
         # Refuse any explicit existing path or zone; no guessing precedence.
         if re.search(r'/economy(?:/|\s|[;"\']|$)|economy_(?:req|conn)_v1',content):
@@ -55,6 +55,7 @@ def discover(dump):
             listens=[d[1] for d in b['direct'] if d[0]=='listen' and len(d)>1]
             ssl=any(re.search(r'(?:^|:)443$',x) for x in listens)
             if 'stocks-lab.ru' in names and ssl:
+                if not path.is_relative_to('/etc/nginx'): raise ValueError('HTTPS target outside /etc/nginx; manual review required')
                 candidates.append((path,b['close']))
     if len(candidates)!=1: raise ValueError('expected exactly one explicit HTTPS stocks-lab.ru server block')
     return candidates[0]
