@@ -77,3 +77,26 @@ class FXTests(unittest.TestCase):
             if t['kind']=='fx_trade':cash+=t['rub_trn']
         self.assertAlmostEqual(cash,z['facility_cash_close'])
         self.assertAlmostEqual(a.fx_book.cb_fx+a.fx_book.fin_fx+a.fx_book.bank_fx,58.)
+
+    def test_full_campaign_with_severe_crisis_and_fx(self):
+        from economy.briefing12 import briefing
+        x=FXSession.create(4);old=x.state
+        # Forced onset only in this test, normal deterministic hazard elsewhere.
+        with patch('economy.escalation12.DAILY_HAZARD',1.):
+            x.step(orders=(Order('cb','cb_fx',-.25),Order('fin','fin_fx',-.1)))
+        self.assertIn('Валютная интервенция ЦБ',briefing(x,'cb'))
+        self.assertIn('Валютная операция Минфина',briefing(x,'fin'))
+        self.assertIn('Масштабная эскалация',briefing(x,'cb'))
+        while not x.finished():x.step()
+        self.assertEqual(len(x.closed_months),49)
+        self.assertGreaterEqual(x.daily_steps,89)
+        self.assertFalse(x.escalation.active(x.day))
+        self.assertEqual(sum(l['severe_conflict_days'] for _,l in x.closed_months),x.escalation.duration)
+        for n,l in x.closed_months:
+            accounting(old,n,l);old=n
+            z=l['authority'];cash=z['facility_cash_open']+z['monthly_liquidity_residual']
+            for t in z['facility_transactions']:
+                if t['kind']=='fx_trade':cash+=t['rub_trn']
+            self.assertAlmostEqual(cash,z['facility_cash_close'])
+            self.assertEqual(l['repo']['new'],0)
+        self.assertAlmostEqual(x.fx_book.cb_fx+x.fx_book.fin_fx+x.fx_book.bank_fx,58.)
