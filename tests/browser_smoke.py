@@ -36,6 +36,26 @@ def run():
             else: page.locator('#field-vat_delta').fill('1')
             page.get_by_role('button',name='Принять решение и завершить ход').click()
             expect(page.locator('#turn-label')).to_have_text('Ход 1 / 49')
+            for section in ('overview','markets','budget'):
+                page.locator('[data-section='+section+']').click()
+                count=page.evaluate("""() => {
+                    let count=0;
+                    for (const chart of document.querySelectorAll('.chart-wrap')) {
+                        const plot=chart.querySelector('svg.chart');
+                        if (!plot) continue;
+                        for (const item of chart.querySelectorAll('.legend-item')) {
+                            const key=item.dataset.series;
+                            const sample=item.querySelector('line');
+                            const line=plot.querySelector('polyline[data-series="'+key+'"]');
+                            const dot=plot.querySelector('circle[data-series="'+key+'"]');
+                            if (!dot || dot.getAttribute('fill')!==sample.getAttribute('stroke')) throw Error('legend/dot '+key);
+                            if (line && ['stroke','stroke-width','stroke-dasharray'].some(a=>line.getAttribute(a)!==sample.getAttribute(a))) throw Error('legend/line '+key);
+                            count++;
+                        }
+                    }
+                    return count;
+                }""")
+                assert count>0,section
             for key in ('markets','firms','banks','budget','external','politics','news','journal'):
                 page.locator('[data-section='+key+']').click()
                 expect(page.locator('#section h2')).to_be_visible()
