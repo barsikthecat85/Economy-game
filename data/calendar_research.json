@@ -1,0 +1,32 @@
+{
+  "as_of": "2026-12-08",
+  "source": "https://www.cbr.ru/dkp/cal_mp/",
+  "published_meetings": [
+    "2026-12-18",
+    "2027-02-12",
+    "2027-03-19",
+    "2027-04-30",
+    "2027-06-11",
+    "2027-07-30",
+    "2027-09-10",
+    "2027-10-22",
+    "2027-12-17"
+  ],
+  "simulated_months": [
+    2,
+    3,
+    4,
+    6,
+    7,
+    9,
+    10,
+    12
+  ],
+  "publication_rules": {
+    "cpi_lag_days": 10,
+    "budget_lag_days": 20,
+    "bank_lag_days": 25,
+    "quarter_growth_proxy_lag_days": 45
+  },
+  "note": "Published meeting dates are a snapshot, not promised actual dates. 2028–2030 simulated third Fridays. Statistical release delays are illustrative, not official release calendar. https://www.cbr.ru/calendar ; https://rosstat.gov.ru/announcements"
+}

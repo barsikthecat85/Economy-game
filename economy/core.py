@@ -151,7 +151,7 @@ def advance(s, cb, fin, *, lab=None):
     external,war,sanctions,oil,external_events=external_result
     events.extend(external_events)
     war_delta=war-s.war
-    rate,board=board_vote(s,cb.rate,rng_for(s,'board'))
+    rate,board=(lab.rate_vote(s,cb.rate,rng_for(s,'board')) if lab is not None and hasattr(lab,'rate_vote') else board_vote(s,cb.rate,rng_for(s,'board')))
     if rate!=cb.rate: events.append({'type':'board_reject'})
     approved,bill=fiscal_approval(s,fin,rng_for(s,'fiscal_approval'))
     trade_open=trade(external,oil,s.usd,s.gdp_growth,s.export_receivables)
@@ -178,7 +178,7 @@ def advance(s, cb, fin, *, lab=None):
     supply=credit_supply(s.banks)
     for f in s.firms:
         fr=rng_for(s,'firm:'+f.name)
-        pressure=supplier_pressure(f,s.firms)
+        pressure=lab.supplier_pressure(f,s.firms) if lab is not None and hasattr(lab,'supplier_pressure') else supplier_pressure(f,s.firms)
         if f.status in ('bankrupt','default'):
             months=f.distress_months+1
             g=f
@@ -202,6 +202,11 @@ def advance(s, cb, fin, *, lab=None):
             rollover=lab.rollover(f,stress,rate,cover,cb.prudential,pressure,external.finance,supply,rollover)
         refinancing=maturity*rollover
         operating_cash=ebitda/12*.7*(1-pressure)*clamp(1-.012*(policy.cit-25)-.004*(policy.vat-22)-(.15*(policy.extraction_multiplier-1) if f.oil_sensitivity>.5 else 0),.25,1.5)
+        if lab is not None and hasattr(lab,'workout'):
+            maturities,extended=lab.workout(f,maturities,interest,operating_cash,rollover,stress)
+            if extended>0:
+                events.append({'type':'consensual_extension','firm':f.name,'principal':extended,'fictional':True})
+            maturity=maturities[0]; refinancing=maturity*rollover
         available=f.cash+operating_cash+refinancing
         due=interest+maturity+f.missed
         missed=max(0,due-available); cash=max(0,available-due)
@@ -219,13 +224,16 @@ def advance(s, cb, fin, *, lab=None):
         if status=='technical': events.append({'type':'technical_default','firm':f.name,'fictional':True})
         if status=='default':
             defaults+=1; loss=.55*debt; bl=loss*f.bank_share; bank_loss+=bl; bond_loss+=loss*(1-f.bank_share)
-            default_losses.append((f.name,bl))
+            default_losses.append((lab.sector(f) if lab is not None and hasattr(lab,'sector') else f.name,bl))
             events.append({'type':'default','firm':f.name,'loss':loss,'fictional':True})
         rating=grade_move(f.rating,implied_grade(debt,cash,ebitda,interest,status),status)
         if rating!=f.rating: events.append({'type':'rating_migration','firm':f.name,'from':f.rating,'to':rating,'fictional':True})
         g=replace(f,debt=debt,cash=cash,ebitda=ebitda,status=status,missed=missed,missed_principal=missed_principal,distress_months=(f.distress_months+1 if status!='active' else 0),maturities=tuple(future),rating=rating)
         firms.append(g)
         firm_reports.append({'firm':f.name,'balance':firm_balance(g),'opening_cash':f.cash,'operating_cash':operating_cash,'interest_due':interest_due,'principal_due':principal_due,'refinancing':refinancing,'principal_paid':paid_principal,'unpaid':missed,'supplier_pressure':pressure})
+    sector_losses=None
+    if lab is not None and hasattr(lab,'default_impact'):
+        defaults,sector_losses=lab.default_impact(s,events)
     stress=clamp(stress+.07*defaults,0,1)
     growth=clamp(growth-.25*defaults,-15,12)
     operating_profit=.08-.0015*max(0,rate-10)*s.bank_rwa/12
@@ -278,6 +286,7 @@ def advance(s, cb, fin, *, lab=None):
     new=replace(new,institutions=inst,political_cb=cb_cap,political_fin=fin_cap)
     events.extend(political_events)
     ledger={'revenue':revenue,'spending':spending,'deficit':deficit,'fund_draw':draw,'net_issuance':issued,'cash_used':use_cash,'surplus_to_cash':surplus,'arrears':arrears,'bank_loss':bank_loss,'bond_loss':bond_loss,'events':events,'version':VERSION,'turn':new.turn}
+    if sector_losses is not None: ledger['research_sector_losses']=sector_losses
     levels,corp,market=daily_market(s,new,ledger,rng_for)
     new=replace(new,repo_outstanding=repo_result['outstanding'],repo_rate=repo_result['rate'],sector_indices=levels,corp_index=corp,stock_index=math.fsum(w*x for w,x in zip(WEIGHTS,levels)))
     ledger.update(auction=auction_result,repo=repo_result,market=market,fiscal=fiscal,politics=political_report(inst,cb_cap,fin_cap,board,bill),external={**asdict(external),'origin':'SIMULATED','trade':trade_close},corporate=firm_reports,banking={**bank_report,'balances':bank_balances(banks,liquidity,repo_result['outstanding']),'credit_supply':credit_supply(banks),'recap_proposed':proposed_recap,'recap_funded':actual_recap,'recap_cancelled':cancelled,'systemic_crisis':resolution})

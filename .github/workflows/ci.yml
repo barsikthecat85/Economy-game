@@ -5,7 +5,7 @@ permissions:
 jobs:
   tests:
     runs-on: ubuntu-24.04
-    timeout-minutes: 18
+    timeout-minutes: 20
     services:
       postgres:
         image: postgres:17-alpine
@@ -43,14 +43,14 @@ jobs:
           PYTHONPATH="$GITHUB_WORKSPACE" python tests/legacy_fingerprint.py > /tmp/current.sha
           cmp /tmp/legacy.sha /tmp/current.sha
           echo "LEGACY FINGERPRINT PASS $(cat /tmp/current.sha)"
-      - name: GAME-09.2 paired research benchmark
+      - name: GAME-09.3 corporate paired benchmark and calendar smoke
         run: |
-          python -m economy.research09_2 --seeds 20 > /tmp/game09_2.json
-          python -c 'import json; d=json.load(open("/tmp/game09_2.json")); print("GAME092_META "+json.dumps({k:v for k,v in d.items() if k!="groups"},ensure_ascii=False)); keys=["inflation","growth","debt","default_events","defaulted_principal_pct_opening","crisis_months","crisis_free_end","funded_recap_trn","cb_survived","fin_survived","both_survived","cb_confidence_end","mean_abs_inflation_gap","high_cpi_months"]; [print("GAME092_GROUP "+json.dumps({"scenario":g["scenario"],"strategy":g["strategy"],"previous":{k:g["previous"][k] for k in keys},"candidate":{k:g["candidate"][k] for k in keys}})) for g in d["groups"]]'
+          python -m economy.research09_3 --seeds 20 > /tmp/game09_3.json
+          python -c 'import json; d=json.load(open("/tmp/game09_3.json")); print("GAME093_META "+json.dumps({k:v for k,v in d.items() if k!="groups"},ensure_ascii=False)); keys=["inflation","growth","debt","default_events","defaulted_principal_pct_opening","credit_loss","bond_loss","crisis_months","crisis_free_end","funded_recap_trn","both_survived","cb_confidence_end"]; [print("GAME093_GROUP "+json.dumps({"scenario":g["scenario"],"strategy":g["strategy"],"previous":{k:g["previous"][k] for k in keys},"candidate":{k:g["candidate"][k] for k in keys},"paired_lower_defaulted_debt":g["paired_lower_defaulted_debt"]})) for g in d["groups"]]'
       - uses: actions/upload-artifact@v4
         with:
-          name: game09-2-paired-report
-          path: /tmp/game09_2.json
+          name: game09-3-calendar-report
+          path: /tmp/game09_3.json
 
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_smoke.py
