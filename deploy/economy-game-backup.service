@@ -1,0 +1,18 @@
+[Unit]
+Description=Economy Game PostgreSQL backup
+
+[Service]
+Type=oneshot
+User=root
+ExecStart=/bin/bash /opt/economy-game/current/deploy/backup.sh
+Nice=15
+IOSchedulingClass=idle
+CPUQuota=30%
+MemoryMax=150M
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ReadWritePaths=/var/backups/economy-game
+UMask=0077
+TimeoutStartSec=180
