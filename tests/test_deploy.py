@@ -44,3 +44,17 @@ class DeployTests(unittest.TestCase):
         for args,ok in (('20 3 0 2',True),('20 3 0 5',True),('20 3 0 6',False),('20 3 2 4',False),('100 3 0 80',True)):
             r=subprocess.run(['bash','-c','source deploy/db_backend.sh; db_connection_budget '+args],cwd=ROOT,capture_output=True,text=True)
             self.assertEqual(r.returncode==0,ok,r.stdout)
+
+    def test_db_semaphore_releases_on_failure(self):
+        from unittest.mock import patch
+        from economy.persistence import DB,DBBusy
+        with patch.dict('os.environ',{'ECONOMY_DB_CONCURRENCY':'1'}):
+            db=DB('unused')
+        with patch.object(db.slots,'acquire',return_value=False):
+            with self.assertRaises(DBBusy):
+                with db.tx(): pass
+        with patch('economy.persistence.psycopg.connect',side_effect=RuntimeError('test')):
+            with self.assertRaises(RuntimeError):
+                with db.tx(): pass
+        self.assertTrue(db.slots.acquire(blocking=False))
+        db.slots.release()
