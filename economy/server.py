@@ -8,11 +8,11 @@ from fastapi import FastAPI, HTTPException, Request, Response
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, Field
-from psycopg.errors import LockNotAvailable, QueryCanceled
+from psycopg.errors import LockNotAvailable, QueryCanceled, TooManyConnections
 from psycopg.types.json import Jsonb
 from .core import CB,Fin,VERSION,validate,encode
 from .web import snapshot, Entry
-from .persistence import (DB,LOGIN,token,digest,valid_token,lock_user,quota,create_game,game_row,load_session,state,jsonstate,decision,finished,score)
+from .persistence import (DB,DBBusy,LOGIN,token,digest,valid_token,lock_user,quota,create_game,game_row,load_session,state,jsonstate,decision,finished,score)
 
 PREFIX='/economy'
 COOKIE='economy_auth_v1'
@@ -45,6 +45,8 @@ def build_app(dsn=None,secure=None):
         r=await call_next(req)
         r.headers.update({'Cache-Control':'no-store','X-Content-Type-Options':'nosniff','X-Frame-Options':'DENY','Referrer-Policy':'no-referrer','Content-Security-Policy':"default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; object-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'"})
         return r
+    @app.exception_handler(DBBusy)
+    @app.exception_handler(TooManyConnections)
     @app.exception_handler(LockNotAvailable)
     @app.exception_handler(QueryCanceled)
     async def busy(req,exc):

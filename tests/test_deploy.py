@@ -37,5 +37,24 @@ class DeployTests(unittest.TestCase):
         self.assertNotIn('proxy_pass http://127.0.0.1:8765/;',p)
         self.assertIn('client_max_body_size 32k',p)
         u=(ROOT/'deploy/economy-game.service').read_text()
-        for value in ('MemoryMax=350M','MemoryHigh=280M','CPUQuota=50%','--workers 1','--limit-concurrency 12','User=economy_game'):
+        for value in ('MemoryMax=350M','MemoryHigh=280M','CPUQuota=50%','--workers 1','--limit-concurrency 8','ECONOMY_DB_CONCURRENCY=3','User=economy_game'):
             self.assertIn(value,u)
+
+    def test_connection_budget(self):
+        for args,ok in (('20 3 0 2',True),('20 3 0 5',True),('20 3 0 6',False),('20 3 2 4',False),('100 3 0 80',True)):
+            r=subprocess.run(['bash','-c','source deploy/db_backend.sh; db_connection_budget '+args],cwd=ROOT,capture_output=True,text=True)
+            self.assertEqual(r.returncode==0,ok,r.stdout)
+
+    def test_db_semaphore_releases_on_failure(self):
+        from unittest.mock import patch
+        from economy.persistence import DB,DBBusy
+        with patch.dict('os.environ',{'ECONOMY_DB_CONCURRENCY':'1'}):
+            db=DB('unused')
+        with patch.object(db.slots,'acquire',return_value=False):
+            with self.assertRaises(DBBusy):
+                with db.tx(): pass
+        with patch('economy.persistence.psycopg.connect',side_effect=RuntimeError('test')):
+            with self.assertRaises(RuntimeError):
+                with db.tx(): pass
+        self.assertTrue(db.slots.acquire(blocking=False))
+        db.slots.release()
