@@ -39,4 +39,5 @@ PY
 fi
 systemctl disable --now economy-game-backup.timer economy-game.service 2>/dev/null || true
 systemctl stop economy-game-backup.service 2>/dev/null || true
-echo 'ROLLBACK: route removed; database, account, code and backups retained. Verify other sites.'
+if systemctl is-active --quiet economy-game.service || systemctl is-active --quiet economy-game-backup.timer; then echo 'STOP: Economy units still active' >&2; exit 1; fi
+echo 'ROLLBACK: route removed or never activated; database, account, code and backups retained. Verify other sites.'
