@@ -74,3 +74,7 @@ Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` the
 ## GAME-12 authority (research only)
 
 `python -m economy.research12 --seeds 2` verifies eight full calendar campaigns with daily facility settlement and primary issue accounting. `python -m economy.briefing12 --role cb > briefing.html` generates a read-only offline briefing with contextual icons. See [GAME-12](docs/game12.md) for implemented scope and limits. No production activation.
+
+## GAME-12.1 FX and external crisis (research only)
+
+`python -m economy.briefing12 --fx --role cb > briefing.html` previews FX actions and severe escalation indicators. See [GAME-12.1](docs/game12_fx.md). Not enabled in the production game.
