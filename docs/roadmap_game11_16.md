@@ -1,0 +1,21 @@
+# Revised roadmap — strategic gameplay
+
+Goal: 10–20 hours of engaging campaign as a design target, not a measured playtime. Weekly decisions with bounded daily crisis windows, calendar-driven actions, uncertainty, independent actors; no paid AI API, no Work, no live collector. Production activation only after versioned saves and acceptance.
+
+## GAME-11 — event engine
+At least 200 authored distinct templates (not 200 combinations of the same text). Planned minimum allocation: banking/liquidity 25; companies/credit 25; trade/logistics 20; political/legislative 20; external/diplomacy 20; households/labor 15; budget/regions 15; technology/productivity 15; natural/environment 10; legal/compliance 10; information/rumor 15; infrastructure/payments 10 = 200. Catalog version, source type (fictional or dated baseline), preconditions, cooldown, weight, actor/channel, public information, private cause, duration, causal effects, follow-up links, available decisions and consequences, null/noise branch. Some events never have financial effect; some have ambiguous directions or delayed outcomes; no omniscient effect badges. Date-keyed RNG independent of click frequency, causal history and no future leaks. Branching chains, contradictory reports and investigations. Balance frequency by week and crisis, avoid repeated templates. Test coverage all templates, cycles, caps, reproducibility, scenario distribution and blind information.
+
+## GAME-12 — authority and action design
+CB: scheduled/extr. board votes, forward guidance, communication, repo/standing facilities, collateral haircuts, reserve rules, macroprudential limits, inspections, prescriptions, resolution/license procedure, market infrastructure. Fin: budget amendments, taxes, debt auctions/maturity structure, cash and reserve management, regional transfers, sector programs, bank recap proposals. Distinguish propose/approve/execute, legal calendar, costs, budget/collateral and resource constraints; no action outside role or unilateral approval. Submonthly settlement and daily market accounting before activating real cash operations; weekly request and monthly cash settlement prototype not final. Rate lag measured in elapsed time rather than turns, publication vintage tags, explicit position and carry accounting. Decision opportunity costs, limited staff time, queues and reversible choices.
+
+## GAME-13 — autonomous actors
+Separate state/utility/knowledge for president, cabinet, parliament, board, banks, firms, households, foreign agents, media. Bounded rule-based actors respond independently to incentives; negotiations, veto, imperfect information, no real-person simulation claim. Economy conservation and authority checks across agents; deterministic random streams, independent shocks, no actor can change state without authorized mechanism.
+
+## GAME-14 — departments and advisors
+Monetary, financial stability, supervision, markets, research, fiscal planning and debt departments; distinct expertise, uncertainty ranges and conflicting recommendations, track past forecast errors. Investigations, requests for information, staffing/time budget. Template + statistical rules, no paid LLM API; forecasts labeled and evaluated by publication vintage, no hidden truth surfaced.
+
+## GAME-15 — headquarters interface
+Weekly brief, calendar, inbox, decision desk, active crisis dashboard, institutions and companies, markets, reports, advisor views, searchable journal. Desktop/mobile; visible role, date and next action, pending approvals and deadlines, market/statistics timestamps, accessible charts, no omniscient future. Fast-forward only where no meaningful pending decision; pause before crisis or required decision. Prototype offline first; versioned API, authenticated role authorization and persistence.
+
+## GAME-16 — release engineering
+Versioned engines and saves (legacy campaigns remain on 0.5.0), multiplayer decision barriers, tournament comparability, public/private data isolation, replay and migration tests, 500+ paired scenario paths including weekly/daily calendar, empirical limitations and difficulty review, browser/load/restore test on disposable DB, tested updater and rollback, VPS resource budget and staged deploy. Explicit user approval before production change.
