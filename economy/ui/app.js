@@ -30,14 +30,15 @@ function eventList(events){const div=el('div');if(!events.length)div.append(note
 const ns='http://www.w3.org/2000/svg';
 function sv(tag,attrs={},text){const n=document.createElementNS(ns,tag);for(const [k,v] of Object.entries(attrs))n.setAttribute(k,String(v));if(text!==undefined)n.textContent=text;return n}
 function chart(rows,series,xLabel='period'){
- const wrap=el('div');const colors=['#70c8d1','#e6c27a','#b49bdd','#8bd5b2'];const legend=el('div','legend');
- series.forEach((s,i)=>legend.append(el('span','',s[1]+' '+['●','◆','■','▲'][i%4])));wrap.append(legend);
+ const wrap=el('div','chart-wrap');const styles=[['#70c8d1','none'],['#e6c27a','6 3'],['#b49bdd','2 3'],['#8bd5b2','10 3 2 3']];const legend=el('div','legend');
+ const appearance=i=>{const [stroke,dash]=styles[i%styles.length];return {stroke,'stroke-width':2.5,'stroke-dasharray':dash}};
+ series.forEach((s,i)=>{const item=el('span','legend-item');item.dataset.series=s[0];const sample=sv('svg',{viewBox:'0 0 30 12',width:30,height:12,'aria-hidden':'true'});sample.append(sv('line',{x1:1,x2:29,y1:6,y2:6,...appearance(i)}));item.append(sample,el('span','',s[1]));legend.append(item)});wrap.append(legend);
  const valid=rows.filter(r=>series.every(s=>Number.isFinite(r[s[0]])));if(!valid.length){wrap.append(note('Нет рассчитанных наблюдений.'));return wrap}
  const vals=valid.flatMap(r=>series.map(s=>r[s[0]]));let lo=Math.min(...vals),hi=Math.max(...vals);const pad=Math.max((hi-lo)*.12,.1);lo-=pad;hi+=pad;
  const W=600,H=205,L=54,R=15,T=12,B=32;const X=i=>L+(W-L-R)*(valid.length===1?.5:i/(valid.length-1));const Y=v=>T+(H-T-B)*(hi-v)/(hi-lo);
  const svg=sv('svg',{viewBox:'0 0 600 205',class:'chart',role:'img','aria-label':series.map(s=>s[1]).join(', ')});
  for(let i=0;i<5;i++){const y=T+(H-T-B)*i/4;svg.append(sv('line',{x1:L,x2:W-R,y1:y,y2:y,class:'gridline'}),sv('text',{x:L-6,y:y+4,'text-anchor':'end'},fmt(hi-(hi-lo)*i/4,1)))}
- series.forEach((s,i)=>{const color=colors[i%colors.length];if(valid.length>1)svg.append(sv('polyline',{points:valid.map((r,j)=>X(j)+','+Y(r[s[0]])).join(' '),fill:'none',stroke:color,'stroke-width':2.5,'stroke-dasharray':i%4===1?'6 3':i%4===2?'2 3':'none'}));svg.append(sv('circle',{cx:X(valid.length-1),cy:Y(valid.at(-1)[s[0]]),r:3.5,fill:color}))});
+ series.forEach((s,i)=>{const style=appearance(i);if(valid.length>1)svg.append(sv('polyline',{'data-series':s[0],points:valid.map((r,j)=>X(j)+','+Y(r[s[0]])).join(' '),fill:'none',...style}));svg.append(sv('circle',{'data-series':s[0],cx:X(valid.length-1),cy:Y(valid.at(-1)[s[0]]),r:3.5,fill:style.stroke}))});
  for(const i of new Set([0,Math.floor((valid.length-1)/2),valid.length-1]))svg.append(sv('text',{x:X(i),y:H-10,'text-anchor':i===0?'start':i===valid.length-1?'end':'middle'},String(valid[i][xLabel])));
  wrap.append(svg);return wrap
 }
