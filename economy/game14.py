@@ -48,7 +48,7 @@ HELP14={
 'evidence':'Публичные сообщения, доступные на дату отчёта.',
 'finding':'Вывод с явным ограничением достоверности.',
 'hold_rate':'Альтернатива: прежняя месячная ставка при сохранении остальных условий и совершённых операций.',
-'neutral_fiscal':'Альтернатива: без новых дискреционных бюджетных мер, с прежней структурой займов и совершёнными операциями.',
+'neutral_fiscal':'Альтернатива: без новых дискреционных бюджетных мер, с той же структурой займов и уже совершёнными операциями.',
 'delta_vs_reference':'Фактическое модельное значение минус условный результат альтернативы; знак зависит от показателя.',
 'cpi_yoy':'Годовая инфляция, %.',
 'bank_capital_ratio':'Отношение капитала к RWA, %.',
@@ -76,10 +76,10 @@ class AdvisorSession(AgentSession):
         for o in orders:
             k=getattr(o,'kind',None)
             if k in ('forecast_cb','forecast_fin'):
-                if o.target not in DEPARTMENTS or DEPARTMENTS[o.target][1]!=TOOLS14[k].role:raise ValueError('unknown or unauthorized department')
+                if not isinstance(o.target,str) or o.target not in DEPARTMENTS or DEPARTMENTS[o.target][1]!=TOOLS14[k].role:raise ValueError('unknown or unauthorized department')
             if k in ('investigate_cb','investigate_fin'):
                 if not isinstance(o.target,str) or o.target not in known:raise ValueError('unknown public event')
-        v=super().step(cb,fin,orders=orders)
+        super().step(cb,fin,orders=orders)
         # Score on the new visible date, including publications at a boundary.
         self._release_scores(self.day)
         return self.view()
