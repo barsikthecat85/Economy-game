@@ -39,3 +39,6 @@ jobs:
       - run: bash tests/backup_restore_smoke.sh
         env:
           ECONOMY_CI_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+      - run: bash tests/shared_db_smoke.sh
+        env:
+          ECONOMY_CI_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}

@@ -1,6 +1,6 @@
 [Unit]
 Description=Economy Game (isolated FastAPI)
-After=network.target postgresql.service
+After=network.target postgresql.service docker.service
 StartLimitIntervalSec=120
 StartLimitBurst=3
 
