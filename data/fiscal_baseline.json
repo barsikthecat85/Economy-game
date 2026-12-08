@@ -133,6 +133,6 @@
   "notes": [
     "2026 totals are October Ministry of Finance estimates, not execution; defense/social/economy/interest and SFR transfers/pension spending for first December are explicitly proxies.",
     "2027-29 law totals and October Ministry of Finance breakdown; regional own revenue excludes transfers; model maps difference to federal transfer as approximation.",
-    "2030 extrapolated, not law. Initial debt 38, liquid NWF 3.5 remain GAME-01 model assumptions."
+    "2030 extrapolated, not law. Initial debt 38 remains a GAME-01 model assumption; liquid NWF is separately dated in start.json."
   ]
 }
