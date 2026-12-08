@@ -9,8 +9,19 @@ flock -n 9 || exit 0
 stamp=$(date -u +%Y%m%dT%H%M%SZ)
 tmp=$(mktemp "$dir/.dump.XXXXXXXX")
 trap 'rm -f -- "$tmp"' EXIT
-runuser -u economy_game -- pg_dump --no-owner --no-acl -Fc -d economy_game >"$tmp"
-pg_restore --list "$tmp" >/dev/null
+# Root-owned file written by installer; never log secret.
+source /etc/economy-game.env
+source "$(dirname "$0")/db_backend.sh"
+db_select
+if [[ "$DB_BACKEND" == docker ]]; then
+    DB_PASSWORD=${ECONOMY_DATABASE_URL#postgresql://economy_game:}
+    DB_PASSWORD=${DB_PASSWORD%%@*}
+    [[ "$DB_PASSWORD" =~ ^[0-9a-f]{64}$ ]]
+    [[ $(docker port "$DB_CONTAINER" 5432/tcp) == "127.0.0.1:$DB_PORT" ]]
+fi
+db_dump >"$tmp"
+db_archive_check "$tmp"
+unset DB_PASSWORD ECONOMY_DATABASE_URL
 out="$dir/economy-$stamp.dump"
 [[ ! -e "$out" ]]
 mv -- "$tmp" "$out"
