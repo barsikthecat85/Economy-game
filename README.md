@@ -1,4 +1,4 @@
-# Economy Game — v0.4.0
+# Economy Game — v0.5.0
 
 Экспериментальная российская экономическая стратегия, старт 8 декабря 2026 года. Python 3.12, стандартная библиотека, без платных API. Все будущие события и показатели — игровые, не финансовый прогноз. Отдельный проект, не зависит от Stocks Lab и Bond Lab.
 
@@ -29,3 +29,7 @@ GAME-01 — расчётный прототип и доменный контра
 ## GAME-04 (current)
 
 Federal, regional and SFR fiscal subsystem with dated legislative anchors, persistent delayed reforms, budget-rule proxy, NWF, sovereign debt lots and gross auction funding. See [GAME-04 documentation](docs/game04.md) and [baseline data](data/fiscal_baseline.json). GAME-01 descriptions above are historical; current behavior is governed by newer module docs. Run the same unit tests and CLI. Still a simulation core, not a deployed web game.
+
+## GAME-05 (current)
+
+Fictional institutional votes, fiscal approval, role departure, strategic and diplomatic external events, sanctions and trade settlement. [Documentation](docs/game05.md) and [dated baseline](data/external_baseline.json). All future political and economic events are simulated, not forecasts. The web application is not deployed yet.
