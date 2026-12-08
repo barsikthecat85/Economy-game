@@ -64,12 +64,6 @@ class DeployTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             script = r'''
 source deploy/route_health.sh
-count=0
-curl(){
-    count=$((count+1))
-    # Counter persisted because curl is invoked in a command substitution.
-    n=$(cat "$1.counter" 2>/dev/null || echo 0)
-}
 sleep(){ :; }
 curl(){
     local out
