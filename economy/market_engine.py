@@ -14,7 +14,7 @@ def bound(x,a,b): return min(b,max(a,x))
 
 def auction(required,long_share,stress,y2,y10,liquidity,rng):
     """Two uniform-yield books, accepted low required yields first.
-    Offer is net funding at par equivalent, not actual gross OFZ cashflows.
+    Offer is gross par-equivalent funding; no actual security identifiers.
     """
     books=[]
     for tenor,share,ref in ((2,1-long_share,y2),(10,long_share,y10)):
