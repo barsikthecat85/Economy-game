@@ -19,8 +19,11 @@ class Session:
         if self.mode!='cooperative' or role not in ('cb','fin') or role in self.players or player in self.players.values() or not player or self.state.turn or self.pending: raise ValueError('cannot join')
         self.players[role]=player
 
+    def active_players(self):
+        return {r:p for r,p in self.players.items() if not (self.state.institutions.cb_departed if r=='cb' else self.state.institutions.fin_departed)}
+
     def submit(self, player, role, turn, decision):
-        if turn!=self.state.turn or self.players.get(role)!=player or not player: raise ValueError('stale or unauthorized')
+        if turn!=self.state.turn or self.active_players().get(role)!=player or not player: raise ValueError('stale or unauthorized')
         if self.state.turn>=49: raise ValueError('campaign ended')
         if self.mode=='cooperative' and len(self.players)!=2: raise ValueError('waiting for second player')
         if role in self.pending: raise ValueError('already submitted')
@@ -28,8 +31,9 @@ class Session:
         elif role=='fin' and type(decision) is Fin: validate(CB(self.state.rate),decision)
         else: raise ValueError('wrong decision type')
         pending={**self.pending,role:decision}
-        if self.mode=='solo':
-            other='fin' if role=='cb' else 'cb'; pending[other]=npc(self.state,other)
+        active=self.active_players()
+        for other in ('cb','fin'):
+            if other not in active: pending[other]=npc(self.state,other)
         if len(pending)<2:
             self.pending=pending; return None
         next_state, ledger=advance(self.state,pending['cb'],pending['fin'])

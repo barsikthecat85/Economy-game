@@ -30,7 +30,7 @@ class Core(unittest.TestCase):
         n,l2=advance(n,CB(14),Fin()); self.assertEqual(l2['bank_loss'],0)
         self.assertEqual(l2['bond_loss'],0)
     def test_lag(self):
-        s=start(); n,_=advance(s,CB(15),Fin()); self.assertEqual(n.rate_lag[-1],15); self.assertEqual(n.rate_lag[0],14)
+        s=start(); n,l=advance(s,CB(15),Fin()); self.assertEqual(n.rate_lag[-1],15 if l['politics']['board']['approved'] else s.rate); self.assertEqual(n.rate_lag[0],14)
     def test_solo(self):
         s=Session.create('solo','alice','cb'); self.assertIsNotNone(s.submit('alice','cb',0,CB(14))); self.assertEqual(s.state.turn,1)
     def test_coop_barrier(self):

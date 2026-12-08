@@ -109,7 +109,7 @@ def local_finance(r,revenue,spending,limit):
     n=replace(r,debt=r.debt+new_loan-debt_paid,cash=r.cash-cash_use+surplus-debt_paid,arrears=arrears)
     return n,{'name':r.name,'revenue':revenue,'spending':spending,'deficit':spending-revenue,'net_debt':new_loan-debt_paid,'cash_change':n.cash-r.cash,'opening_arrears':r.arrears,'arrears':arrears,'debt':n.debt,'cash':n.cash}
 
-def fiscal_flows(s,tax,growth,inflation,oil,usd,war,approved,fin,coupon):
+def fiscal_flows(s,tax,growth,inflation,oil,usd,war,approved,fin,coupon,export_volume=None):
     year,month=game_month(s.turn); p=plan(year)
     # First turn is a full fiscal month approximation (consistent with core).
     f=1/12
@@ -124,7 +124,7 @@ def fiscal_flows(s,tax,growth,inflation,oil,usd,war,approved,fin,coupon):
       'profit_tax':fed_cit*cit_rel*profit_base*f,'personal_income_tax':fed_pit*pit_rel*labor_base*f,
       'other_non_oil':max(0,p['revenue']-p['oil']-p['turnover']-p['income'])*activity*f}
     # Oil is a synthetic realized-price proxy, not actual Urals; volumes decline with sanctions.
-    volume=clamp(1-.35*(s.sanctions-.65),.5,1.2)
+    volume=clamp(1-.35*(s.sanctions-.65),.5,1.2) if export_volume is None else export_volume
     exchange=clamp(usd/83.2502,.45,3)
     base_oil=p['base_oil']*exchange*volume*tax.extraction_multiplier*f
     actual_oil=base_oil*clamp(oil/p['cutoff'],.15,3)

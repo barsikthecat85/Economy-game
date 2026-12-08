@@ -11,7 +11,10 @@ from .credit import (Bank, initial_banks, initial_schedule, schedule, supplier_p
 
 from .fiscal import (Tax, Reform, DebtLot, Region, initial_debt, initial_regions, debt_due, roll_debt, reforms, fiscal_flows, subnational, funding, game_month, plan)
 
-VERSION = '0.4.0'
+from .external import External, external_step, trade
+from .institutions import Institutions, board_vote, fiscal_approval, political_update, political_report
+
+VERSION = '0.5.0'
 ROLES = ('cb', 'fin')
 def clamp(x, lo, hi): return max(lo, min(hi, x))
 
@@ -85,6 +88,9 @@ class State:
     sfr_reserve: float = .2
     sfr_arrears: float = 0
     tax_base_index: float = 1
+    external: External = External()
+    institutions: Institutions = Institutions()
+    export_receivables: float = 0
 
 @dataclass(frozen=True)
 class CB:
@@ -139,18 +145,13 @@ def npc(s, role):
 def advance(s, cb, fin):
     validate(cb,fin)
     events=[]
-    r=rng_for(s,'external')
-    # Correlated external risk; no tactical military modeling.
-    war_delta=r.choices([-.12,0,.13],[.12,.73,.15])[0]
-    war=clamp(s.war+war_delta,0,1)
-    sanctions=clamp(s.sanctions+.3*war_delta+(.08 if r.random()<.10+.15*war else -.015),0,1)
-    oil=clamp(s.oil*math.exp(r.gauss(0,.045)+.04*war_delta),25,150)
-    if war_delta: events.append({'type':'geopolitics','war_delta':war_delta,'fictional':True})
-    # Institutional approvals: proposals not automatic commands.
-    vote=rng_for(s,'institutions')
-    rate=cb.rate if abs(cb.rate-s.rate)<=1 or vote.random()<clamp(.5+s.political_cb/200-.08*abs(cb.rate-s.rate),.1,.9) else s.rate
+    external,war,sanctions,oil,external_events=external_step(s.external,s.war,s.oil,rng_for(s,'external'))
+    events.extend(external_events)
+    war_delta=war-s.war
+    rate,board=board_vote(s,cb.rate,rng_for(s,'board'))
     if rate!=cb.rate: events.append({'type':'board_reject'})
-    approved=vote.random()<clamp(.25+s.political_fin/130-.35*war,.1,.95)
+    approved,bill=fiscal_approval(s,fin,rng_for(s,'fiscal_approval'))
+    trade_open=trade(external,oil,s.usd,s.gdp_growth,s.export_receivables)
     spend_adj=fin.spending_adjustment if approved else 0
     policy,pending,policy_events=reforms(s,fin,approved); events.extend(policy_events)
     vat_shock=policy.vat-s.tax_policy.vat
@@ -158,11 +159,11 @@ def advance(s, cb, fin):
     fiscal_impulse=spend_adj+(fin.region_transfer+fin.social_delta+fin.defense_delta if approved else 0)
     if not approved and (fin.spending_adjustment or fin.tax_adjustment): events.append({'type':'budget_reject'})
     stress=clamp(.8*s.stress+.2*(.5*war+.5*sanctions)+.025*max(0,rate-14),0,1)
-    usd=s.usd*math.exp(clamp(-.004*(rate-s.rate)-.18*math.log(oil/s.oil)+.10*(sanctions-s.sanctions)+.06*war_delta+r.gauss(0,.018),-.25,.25))
+    usd=s.usd*math.exp(clamp(-.004*(rate-s.rate)-.004*(trade_open['cash_balance']-4.5)+.10*(sanctions-s.sanctions)+.06*war_delta+rng_for(s,'fx').gauss(0,.018),-.25,.25))
     lagged=sum(s.rate_lag)/len(s.rate_lag)
-    growth=clamp(.88*s.gdp_growth+.12*(2.2-.45*(lagged-s.expectations-2)-2*stress+4*fiscal_impulse-tax_drag-.15*sum(r.arrears for r in s.regions)-.2*s.sfr_arrears)-.4*max(0,war_delta),-15,12)
+    growth=clamp(.88*s.gdp_growth+.12*(2.2-.45*(lagged-s.expectations-2)-2*stress+4*fiscal_impulse-tax_drag+.025*(trade_open['goods_balance']-11.5)-.45*(external.technology-.65)-.8*(1-external.export_capacity)-.15*sum(r.arrears for r in s.regions)-.2*s.sfr_arrears)-.4*max(0,war_delta),-15,12)
     exp=clamp(.88*s.expectations+.12*s.inflation+.6*war_delta,1,40)
-    inflation=clamp(.90*s.inflation+.10*(4+.55*(exp-4)-.40*(lagged-exp-2)+.55*growth)+8*math.log(usd/s.usd)+.45*vat_shock, -5,60)
+    inflation=clamp(.90*s.inflation+.10*(4+.55*(exp-4)-.40*(lagged-exp-2)+.55*growth)+8*math.log(usd/s.usd)+.45*vat_shock+.6*(external.technology-s.external.technology), -5,60)
     y2=clamp(.65*s.yield_2y+.35*(rate+1.5*stress),.5,50)
     y10=clamp(.8*s.yield_10y+.2*(exp+3+3*stress+.025*s.debt),.5,50)
     spread=clamp(.75*s.credit_spread+.25*(2+5*stress+max(0,-growth)+max(0,12-100*s.bank_capital/s.bank_rwa)),.5,35)
@@ -186,11 +187,11 @@ def advance(s, cb, fin):
                     events.append({'type':'bankruptcy','firm':f.name,'fictional':True})
             else: g=replace(f,distress_months=months)
             firms.append(g); firm_reports.append({'firm':f.name,'balance':firm_balance(g),'suspended':True}); continue
-        ebitda=max(.001,f.ebitda*(1+.004*growth+.3*f.oil_sensitivity*math.log(oil/s.oil)-.04*pressure+fr.gauss(0,.025)))
+        ebitda=max(.001,f.ebitda*(1+.004*growth+.3*f.oil_sensitivity*math.log(oil/s.oil)-.04*pressure-.012*(external.technology-.65)-.03*f.oil_sensitivity*(1-external.export_capacity)+fr.gauss(0,.025)))
         interest=f.debt*(f.floating*(rate+spread*GRADE_SPREAD[GRADES.index(f.rating)])+(1-f.floating)*12)/1200
         maturities=schedule(f); maturity=maturities[0]
         cover=ebitda/12/max(.000001,interest)
-        rollover=clamp((.92-.38*stress-.12*max(0,1.5-cover)-.025*max(0,rate-12)-.08*cb.prudential-.25*pressure+fr.gauss(0,.07))*supply,0,1)
+        rollover=clamp((.92-.38*stress-.12*max(0,1.5-cover)-.025*max(0,rate-12)-.08*cb.prudential-.25*pressure-.10*max(0,external.finance-.65)+fr.gauss(0,.07))*supply,0,1)
         refinancing=maturity*rollover
         operating_cash=ebitda/12*.7*(1-pressure)*clamp(1-.012*(policy.cit-25)-.004*(policy.vat-22)-(.15*(policy.extraction_multiplier-1) if f.oil_sensitivity>.5 else 0),.25,1.5)
         available=f.cash+operating_cash+refinancing
@@ -234,7 +235,8 @@ def advance(s, cb, fin):
     if resolution: events.append({'type':'bank_capital_crisis','fictional':True})
     lots=s.debt_lots or initial_debt(s.debt)
     principal,coupon=debt_due(lots)
-    flow=fiscal_flows(s,policy,growth,inflation,oil,usd,war,approved,fin,coupon)
+    trade_close=trade(external,oil,usd,growth,s.export_receivables)
+    flow=fiscal_flows(s,policy,growth,inflation,oil,usd,war,approved,fin,coupon,export_volume=trade_close['export_volume_factor'])
     proposed_recap=min(fin.recap_budget,recap_need(banks)) if approved else 0
     fiscal=funding(s,fin,approved,flow,principal,stress,y2,y10,liquidity,rng_for(s,'auction'),auction,proposed_recap)
     revenue,spending,deficit=(fiscal[k] for k in ('revenue','spending','deficit'))
@@ -255,14 +257,17 @@ def advance(s, cb, fin):
     fiscal.update(flows=flow,local=local,recap_actual=actual_recap,opening_debt=s.debt,closing_debt=math.fsum(x.principal for x in new_lots),coupon_due=coupon,tax_policy=asdict(policy))
     stock=s.stock_index  # replaced by fixed-weight sector closes below
     bond=max(.1,s.bond_index*(1-4*(y10-s.yield_10y)/100+y10/1200))
-    new=replace(s,turn=s.turn+1,rate=rate,inflation=inflation,ruonia=ruonia,usd=usd,cny=s.cny*usd/s.usd,gdp_growth=growth,expectations=exp,oil=oil,stress=stress,war=war,sanctions=sanctions,bank_capital=capital,bank_rwa=rwa,bank_liquidity=liquidity,debt=math.fsum(x.principal for x in new_lots),fund=s.fund-draw,cash=s.cash-use_cash+surplus,arrears=arrears,cumulative_deficit=s.cumulative_deficit+deficit,cumulative_credit_loss=s.cumulative_credit_loss+bank_loss,cumulative_bond_loss=s.cumulative_bond_loss+bond_loss,yield_2y=y2,yield_10y=y10,stock_index=stock,bond_index=bond,credit_spread=spread,real_income=s.real_income*(1+clamp((growth-.2*(inflation-4)-.12*policy.pit_shift-.04*(policy.vat-22)+.4*policy.pension_extra)/1200,-.05,.05)),unemployment=clamp(s.unemployment-.035*(growth-1)+.08*defaults,1,25),political_cb=clamp(s.political_cb+.35*(s.inflation-inflation)-.5*defaults-2*resolution,0,100),political_fin=clamp(s.political_fin+.2*growth-3*arrears,0,100),firms=tuple(firms),rate_lag=(*s.rate_lag[1:],rate),bank_resolution=resolution,banks=banks,systemic_crisis=resolution,tax_policy=policy,pending_reform=pending,debt_lots=new_lots,regions=regions,sfr_reserve=sfr_reserve,sfr_arrears=sfr_arrears,tax_base_index=flow['activity'],fiscal_plan_revenue=flow['plan']['revenue'],fiscal_plan_spending=flow['plan']['spending'])
+    new=replace(s,turn=s.turn+1,rate=rate,inflation=inflation,ruonia=ruonia,usd=usd,cny=s.cny*usd/s.usd,gdp_growth=growth,expectations=exp,oil=oil,stress=stress,war=war,sanctions=sanctions,bank_capital=capital,bank_rwa=rwa,bank_liquidity=liquidity,debt=math.fsum(x.principal for x in new_lots),fund=s.fund-draw,cash=s.cash-use_cash+surplus,arrears=arrears,cumulative_deficit=s.cumulative_deficit+deficit,cumulative_credit_loss=s.cumulative_credit_loss+bank_loss,cumulative_bond_loss=s.cumulative_bond_loss+bond_loss,yield_2y=y2,yield_10y=y10,stock_index=stock,bond_index=bond,credit_spread=spread,real_income=s.real_income*(1+clamp((growth-.2*(inflation-4)-.12*policy.pit_shift-.04*(policy.vat-22)+.4*policy.pension_extra)/1200,-.05,.05)),unemployment=clamp(s.unemployment-.035*(growth-1)+.08*defaults,1,25),political_cb=clamp(s.political_cb+.35*(s.inflation-inflation)-.5*defaults-2*resolution,0,100),political_fin=clamp(s.political_fin+.2*growth-3*arrears,0,100),firms=tuple(firms),rate_lag=(*s.rate_lag[1:],rate),bank_resolution=resolution,banks=banks,systemic_crisis=resolution,tax_policy=policy,pending_reform=pending,debt_lots=new_lots,regions=regions,sfr_reserve=sfr_reserve,sfr_arrears=sfr_arrears,tax_base_index=flow['activity'],fiscal_plan_revenue=flow['plan']['revenue'],fiscal_plan_spending=flow['plan']['spending'],external=external,export_receivables=trade_close['receivables'])
+    inst,cb_cap,fin_cap,political_events=political_update(s,new,fiscal,board,bill,rng_for(s,'office'))
+    new=replace(new,institutions=inst,political_cb=cb_cap,political_fin=fin_cap)
+    events.extend(political_events)
     ledger={'revenue':revenue,'spending':spending,'deficit':deficit,'fund_draw':draw,'net_issuance':issued,'cash_used':use_cash,'surplus_to_cash':surplus,'arrears':arrears,'bank_loss':bank_loss,'bond_loss':bond_loss,'events':events,'version':VERSION,'turn':new.turn}
     levels,corp,market=daily_market(s,new,ledger,rng_for)
     new=replace(new,repo_outstanding=repo_result['outstanding'],repo_rate=repo_result['rate'],sector_indices=levels,corp_index=corp,stock_index=math.fsum(w*x for w,x in zip(WEIGHTS,levels)))
-    ledger.update(auction=auction_result,repo=repo_result,market=market,fiscal=fiscal,corporate=firm_reports,banking={**bank_report,'balances':bank_balances(banks,liquidity,repo_result['outstanding']),'credit_supply':credit_supply(banks),'recap_proposed':proposed_recap,'recap_funded':actual_recap,'recap_cancelled':cancelled,'systemic_crisis':resolution})
+    ledger.update(auction=auction_result,repo=repo_result,market=market,fiscal=fiscal,politics=political_report(inst,cb_cap,fin_cap,board,bill),external={**asdict(external),'origin':'SIMULATED','trade':trade_close},corporate=firm_reports,banking={**bank_report,'balances':bank_balances(banks,liquidity,repo_result['outstanding']),'credit_supply':credit_supply(banks),'recap_proposed':proposed_recap,'recap_funded':actual_recap,'recap_cancelled':cancelled,'systemic_crisis':resolution})
     return new,ledger
 
 
 def encode(s): return json.dumps(asdict(s),ensure_ascii=False,sort_keys=True,allow_nan=False)
 def decode(raw):
-    d=json.loads(raw); d['firms']=tuple(Firm(**{**f,'maturities':tuple(f.get('maturities',()))}) for f in d['firms']); d['banks']=tuple(Bank(**b) for b in d.get('banks',())); d['tax_policy']=Tax(**d.get('tax_policy',{})); d['pending_reform']=Reform(**d['pending_reform']) if d.get('pending_reform') else None; d['debt_lots']=tuple(DebtLot(**x) for x in d.get('debt_lots',())); d['regions']=tuple(Region(**x) for x in d.get('regions',())); d['rate_lag']=tuple(d['rate_lag']); d['sector_indices']=tuple(d.get('sector_indices',(100.,)*6)); return State(**d)
+    d=json.loads(raw); d['firms']=tuple(Firm(**{**f,'maturities':tuple(f.get('maturities',()))}) for f in d['firms']); d['banks']=tuple(Bank(**b) for b in d.get('banks',())); d['tax_policy']=Tax(**d.get('tax_policy',{})); d['pending_reform']=Reform(**d['pending_reform']) if d.get('pending_reform') else None; d['debt_lots']=tuple(DebtLot(**x) for x in d.get('debt_lots',())); d['regions']=tuple(Region(**x) for x in d.get('regions',())); d['external']=External(**d.get('external',{})); d['institutions']=Institutions(**d.get('institutions',{})); d['rate_lag']=tuple(d['rate_lag']); d['sector_indices']=tuple(d.get('sector_indices',(100.,)*6)); return State(**d)
