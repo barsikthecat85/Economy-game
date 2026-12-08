@@ -103,11 +103,8 @@ atomic(p,(d/'nginx.after').read_bytes())
 PY
 nginx -t
 systemctl reload nginx
-curl --max-time 10 --resolve stocks-lab.ru:443:127.0.0.1 -fsS https://stocks-lab.ru/economy/healthz >"$state/public-health.json"
-python3 - "$state/public-health.json" <<'PY'
-import sys,json
-v=json.load(open(sys.argv[1])); assert v['status']=='ok' and v['storage']=='postgresql'
-PY
+source "$release/deploy/route_health.sh"
+wait_economy_https "$state"
 curl --max-time 10 --resolve stocks-lab.ru:443:127.0.0.1 -fsS https://stocks-lab.ru/economy/ >"$state/index.html"
 grep -q 'Экономический штаб' "$state/index.html"
 after=$(probe)
