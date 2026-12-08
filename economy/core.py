@@ -5,7 +5,9 @@ from dataclasses import dataclass, asdict, replace
 from pathlib import Path
 import hashlib, json, math, random
 
-VERSION = '0.1.0'
+from .market_engine import auction, repo, daily_market, ruonia_target, WEIGHTS, SECTORS
+
+VERSION = '0.2.0'
 ROLES = ('cb', 'fin')
 def clamp(x, lo, hi): return max(lo, min(hi, x))
 
@@ -62,6 +64,10 @@ class State:
     fiscal_plan_revenue: float = 43.3
     fiscal_plan_spending: float = 48.8
     bank_resolution: bool = False
+    repo_outstanding: float = 0
+    repo_rate: float = 14
+    sector_indices: tuple[float, ...] = (100.,)*6
+    corp_index: float = 100.
 
 @dataclass(frozen=True)
 class CB:
@@ -165,8 +171,13 @@ def advance(s, cb, fin):
     growth=clamp(growth-.25*defaults,-15,12)
     capital=max(0,s.bank_capital+.08-.0015*max(0,rate-10)*s.bank_rwa/12-bank_loss)
     rwa=max(1,s.bank_rwa*(1+.001*growth-.002*cb.prudential))
-    liquidity=max(0,s.bank_liquidity*.92+cb.liquidity-.3*defaults-.3*max(0,stress-s.stress))
-    ruonia=clamp(rate+clamp(.18*(2-liquidity),-.9,.9),0,40)
+    free_liquidity=max(0,s.bank_liquidity*.92-.3*defaults-.3*max(0,stress-s.stress))
+    collateral=max(0,min(s.debt*.15,s.bank_rwa*.05)*(1- min(.5,max(0,y10-s.yield_10y)*.04)))
+    repo_result=repo(s.repo_outstanding,s.repo_rate,free_liquidity,cb.liquidity,rate+.1,stress,collateral)
+    liquidity=repo_result['liquidity']
+    capital=max(0,capital-repo_result['interest'])
+    if repo_result['arrears']>1e-10: events.append({'type':'repo_arrears','amount':repo_result['arrears']})
+    ruonia=ruonia_target(rate,liquidity)
     resolution=capital/rwa<.08
     if resolution: events.append({'type':'bank_capital_crisis','fictional':True})
     # Cash identity: new deficit funded by fund, net debt and cash, else arrears.
@@ -175,19 +186,22 @@ def advance(s, cb, fin):
     deficit=spending-revenue
     required=max(0,deficit+s.arrears)
     draw=min(fin.fund_draw,s.fund,required)
-    capacity=max(0,1.1*(1-.65*stress)-.025*max(0,y10-15)*fin.long_share)
-    issued=min(capacity,max(0,required-draw))
+    auction_result=auction(max(0,required-draw),fin.long_share,stress,y2,y10,liquidity,rng_for(s,'auction'))
+    issued=auction_result['accepted']
     use_cash=min(s.cash,max(0,required-draw-issued))
     arrears=max(0,required-draw-issued-use_cash)
     surplus=max(0,-deficit-s.arrears)
     if arrears>0: events.append({'type':'fiscal_arrears','amount':arrears})
-    stock=max(.1,s.stock_index*math.exp(.004*growth-.035*(y10-s.yield_10y)-.12*max(0,stress-s.stress)-.04*defaults+rng_for(s,'equity').gauss(0,.025)))
+    stock=s.stock_index  # replaced by fixed-weight sector closes below
     bond=max(.1,s.bond_index*(1-4*(y10-s.yield_10y)/100+y10/1200))
     new=replace(s,turn=s.turn+1,rate=rate,inflation=inflation,ruonia=ruonia,usd=usd,cny=s.cny*usd/s.usd,gdp_growth=growth,expectations=exp,oil=oil,stress=stress,war=war,sanctions=sanctions,bank_capital=capital,bank_rwa=rwa,bank_liquidity=liquidity,debt=s.debt+issued,fund=s.fund-draw,cash=s.cash-use_cash+surplus,arrears=arrears,cumulative_deficit=s.cumulative_deficit+deficit,cumulative_credit_loss=s.cumulative_credit_loss+bank_loss,cumulative_bond_loss=s.cumulative_bond_loss+bond_loss,yield_2y=y2,yield_10y=y10,stock_index=stock,bond_index=bond,credit_spread=spread,real_income=s.real_income*(1+clamp((growth-.2*(inflation-4))/1200,-.05,.05)),unemployment=clamp(s.unemployment-.035*(growth-1)+.08*defaults,1,25),political_cb=clamp(s.political_cb+.35*(s.inflation-inflation)-.5*defaults-2*resolution,0,100),political_fin=clamp(s.political_fin+.2*growth-3*arrears,0,100),firms=tuple(firms),rate_lag=(*s.rate_lag[1:],rate),bank_resolution=resolution)
     ledger={'revenue':revenue,'spending':spending,'deficit':deficit,'fund_draw':draw,'net_issuance':issued,'cash_used':use_cash,'surplus_to_cash':surplus,'arrears':arrears,'bank_loss':bank_loss,'bond_loss':bond_loss,'events':events,'version':VERSION,'turn':new.turn}
+    levels,corp,market=daily_market(s,new,ledger,rng_for)
+    new=replace(new,repo_outstanding=repo_result['outstanding'],repo_rate=repo_result['rate'],sector_indices=levels,corp_index=corp,stock_index=math.fsum(w*x for w,x in zip(WEIGHTS,levels)))
+    ledger.update(auction=auction_result,repo=repo_result,market=market)
     return new,ledger
 
 
 def encode(s): return json.dumps(asdict(s),ensure_ascii=False,sort_keys=True,allow_nan=False)
 def decode(raw):
-    d=json.loads(raw); d['firms']=tuple(Firm(**f) for f in d['firms']); d['rate_lag']=tuple(d['rate_lag']); return State(**d)
+    d=json.loads(raw); d['firms']=tuple(Firm(**f) for f in d['firms']); d['rate_lag']=tuple(d['rate_lag']); d['sector_indices']=tuple(d.get('sector_indices',(100.,)*6)); return State(**d)
