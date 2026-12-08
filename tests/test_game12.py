@@ -71,7 +71,8 @@ class AuthorityTests(unittest.TestCase):
         self.assertEqual(x.state.debt,s.debt)
         while x.state.turn<1:x.step()
         n,l=x.closed_months[-1];accounting(s,n,l)
-        self.assertEqual(x.fin_proposal,FinAction().proposal or type(x.fin_proposal)())
+        self.assertEqual(x.fin_proposal,type(x.fin_proposal)())
+        self.assertIn(x.orders[0]['status'],('PACKAGE_APPROVED','PACKAGE_REJECTED'))
     def test_issuance_identity_and_once(self):
         # Find a consenting synthetic active issuer deterministically; do not
         # bypass review or use fake investor money.
@@ -125,3 +126,24 @@ class AuthorityTests(unittest.TestCase):
             self.assertEqual(l['repo']['new'],0)
             self.assertEqual(n.repo_outstanding,0)
             self.assertEqual(l['version'],VERSION)
+
+    def test_guidance_changes_expectations_not_rate(self):
+        a=AuthoritySession.create(4);b=AuthoritySession.create(4)
+        rate=a.announced_rate
+        a.step(orders=(Order('cb','guidance',1),));b.step()
+        self.assertEqual(a.announced_rate,rate)
+        self.assertLess(a.guidance_shift,b.guidance_shift)
+        self.assertLess(a.equity_quote,b.equity_quote)
+        while a.state.turn<1:a.step()
+        while b.state.turn<1:b.step()
+        self.assertLess(a.state.expectations,b.state.expectations)
+    def test_interest_carries_across_close(self):
+        x=AuthoritySession.create();f=Facilities(.5)
+        d=START+timedelta(days=21)
+        f.advance_repo(d,.25,12,x.state)
+        for i in range(3):f.accrue(d+timedelta(days=i))
+        first=f.period_income;f.reconcile(f.cash)
+        for i in range(3,7):f.accrue(d+timedelta(days=i))
+        self.assertAlmostEqual(first+f.period_income,-.25*12/36500*7)
+        f.settle(d+timedelta(days=7))
+        self.assertAlmostEqual(f.cash,.5+first+f.period_income)
