@@ -93,6 +93,8 @@ def daily_market(s,n,ledger,rng_for):
         if k=='banks': loss+=min(.5,ledger['bank_loss']/max(s.bank_capital,.01))
         # price index excluding dividends; dividends separate illustrative yield.
         change=.006*n.gdp_growth+oil_beta[i]*oil-duration[i]*dr/100-.18*risk-loss+shock
+        if 'research_market_risk' in ledger:
+            change+=ledger['research_market_risk'].get(k,0.)
         close=max(.001,s.sector_indices[i]*exp(bound(change,-2,2)))
         levels.append(close); divs.append(s.sector_indices[i]*(.005 if k in ('oil_gas','metals','banks') else .002)*max(0,1-loss*2))
         sector_paths.append(path(k,log(s.sector_indices[i]),log(close),.012))
