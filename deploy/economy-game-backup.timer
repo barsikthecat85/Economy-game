@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily Economy Game backup
+
+[Timer]
+OnCalendar=*-*-* 04:47:00
+RandomizedDelaySec=300
+Persistent=true
+
+[Install]
+WantedBy=timers.target

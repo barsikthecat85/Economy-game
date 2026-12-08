@@ -50,3 +50,7 @@ python -m venv .venv
 ## GAME-07 (current)
 
 Постоянные кампании, аккаунты, кооператив и турниры. PostgreSQL required. Production candidate: `economy.server:factory --factory`, path `/economy/`. Set `ECONOMY_DATABASE_URL`, initialize with `python -m economy.init_db`; use secure cookies behind HTTPS. See [GAME-07](docs/game07.md). Earlier launch instructions refer to legacy temporary demo only. VPS deployment GAME-08.
+
+## GAME-08 (deployment candidate)
+
+Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` then `bash deploy/install.sh --apply`. See [GAME-08 deployment](docs/game08.md). Independent database, one worker, systemd memory cap, nginx prefix, scoped rollback and daily backups. CI measurements are not production measurements. No deployment occurs via CI.
