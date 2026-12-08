@@ -4,6 +4,7 @@ Annual effective yield in percent, maturity in integer half-years, clean=dirty a
 from dataclasses import dataclass
 import math
 from .core import State, checked
+from .market_engine import SECTORS, grade_yields
 
 
 def yield_at(s: State, years: float) -> float:
@@ -43,10 +44,10 @@ def market_snapshot(s: State) -> dict:
     tenors = (1/12,.5,1,2,3,5,7,10,15)
     return {
         'origin':'SIMULATED', 'turn':s.turn,
-        'money':{'policy_rate_pct':s.rate,'ruonia_pct':s.ruonia,'ruonia_spread_bp':(s.ruonia-s.rate)*100,'bank_liquidity_trn':s.bank_liquidity},
+        'money':{'policy_rate_pct':s.rate,'ruonia_pct':s.ruonia,'ruonia_spread_bp':(s.ruonia-s.rate)*100,'bank_liquidity_trn':s.bank_liquidity,'repo_outstanding_trn':s.repo_outstanding,'repo_rate_pct':s.repo_rate},
         'government':{'curve':[{'years':t,'yield_pct':yield_at(s,t)} for t in tenors], 'index_base_100':s.bond_index},
-        'corporate':{'reference_yield_3y_pct':yield_at(s,3)+s.credit_spread,'spread_bp':s.credit_spread*100},
-        'equity':{'index_base_100':s.stock_index},
+        'corporate':{'reference_yield_3y_pct':yield_at(s,3)+s.credit_spread,'spread_bp':s.credit_spread*100,'index_base_100':s.corp_index,'grade_yields_pct':grade_yields(yield_at(s,3),s.credit_spread)},
+        'equity':{'index_base_100':s.stock_index,'sectors':dict(zip(SECTORS,s.sector_indices))},
         'fx':{'usd_rub':s.usd,'cny_rub':s.cny},
     }
 
