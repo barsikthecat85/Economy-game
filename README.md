@@ -82,3 +82,7 @@ Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` the
 ## GAME-12.2 / GAME-13 (research only)
 
 `python -m economy.research13 --seeds 1` runs four full calendar campaigns with finite portfolios, prefunding and autonomous actor decisions. `python -m economy.briefing12 --agents --role fin > briefing.html` generates an offline briefing with information icons. See [GAME-13](docs/game13.md) for precise limitations. No production activation.
+
+## GAME-14 advisers (research only)
+
+`python -m economy.research14 --seeds 1` runs four full calendar campaigns evaluating forecast quality and conditional monthly policy comparisons. `python -m economy.briefing12 --advisors --role cb > briefing.html` generates a read-only offline briefing with context icons. See [GAME-14](docs/game14.md). No production activation.
