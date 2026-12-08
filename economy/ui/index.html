@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#111a24">
+<title>Economy Game — Экономический штаб</title>
+<link rel="stylesheet" href="/assets/style.css">
+<script src="/assets/app.js" defer></script>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="/" aria-label="Economy Game"><span class="mark">E</span><span>ECONOMY<span class="brand-light"> GAME</span><small>СИМУЛЯТОР ЭКОНОМИЧЕСКОЙ ПОЛИТИКИ</small></span></a>
+  <div class="top-right"><span class="sim-label">СИМУЛЯЦИЯ</span><button id="home-btn" class="secondary" hidden>Мои кампании</button></div>
+</header>
+<main id="lobby" class="lobby">
+  <div class="eyebrow">РОССИЯ / 2026 — 2030</div>
+  <h1>Экономический штаб</h1>
+  <p class="lead">Возглавьте Банк России или Министерство финансов. Управляйте экономикой в условиях ограниченных ресурсов, неопределённости и институциональных решений.</p>
+  <div class="lobby-grid">
+    <section class="panel"><div class="eyebrow">НОВАЯ КАМПАНИЯ</div><h2>Выберите должность</h2>
+      <form id="create-form"><label>Название кампании<input id="game-name" maxlength="64" required value="Моя стратегия"></label>
+      <div class="role-options">
+        <label class="role-card"><input type="radio" name="role" value="cb" checked><strong>Председатель ЦБ</strong><span>Ставка · ликвидность · банки</span></label>
+        <label class="role-card"><input type="radio" name="role" value="fin"><strong>Министр финансов</strong><span>Бюджет · налоги · госдолг</span></label>
+      </div>
+      <button type="submit" class="primary">Начать кампанию</button></form>
+      <p class="note">Одиночный режим. Вторым ведомством управляет модель. Сессии временные: перезапуск сервера удаляет сохранения.</p>
+    </section>
+    <section class="panel"><div class="eyebrow">ВАШИ СОХРАНЕНИЯ</div><h2>Мои кампании</h2><div id="game-list"></div></section>
+  </div>
+</main>
+<main id="game" class="game" hidden>
+  <aside class="sidebar"><div class="eyebrow">НАВИГАЦИЯ</div><nav id="navigation" aria-label="Разделы игры"></nav><div class="sidebar-note">Будущие события вымышлены. Модель не является прогнозом.</div></aside>
+  <section class="workspace">
+    <div class="game-head"><div><div id="role-label" class="eyebrow"></div><h1 id="game-title"></h1><p id="period-label" class="muted"></p></div><div class="progress-box"><span id="turn-label"></span><progress id="turn-progress" max="49" value="0"></progress></div></div>
+    <div id="end-banner" class="warning" hidden></div>
+    <div id="kpis" class="kpis"></div>
+    <div id="section" class="section"></div>
+  </section>
+</main>
+<div id="message" role="status" aria-live="polite" hidden></div>
+<footer>ECONOMY GAME · Экспериментальная модель · Исторические факты и игровые допущения разделены</footer>
+</body></html>
