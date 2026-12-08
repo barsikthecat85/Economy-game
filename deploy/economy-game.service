@@ -10,8 +10,8 @@ User=economy_game
 Group=economy_game
 WorkingDirectory=/opt/economy-game/current
 EnvironmentFile=/etc/economy-game.env
-Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1
-ExecStart=/opt/economy-game/current/.venv/bin/python -m uvicorn economy.server:factory --factory --host 127.0.0.1 --port 8765 --workers 1 --limit-concurrency 12 --timeout-keep-alive 5 --no-access-log
+Environment=PYTHONUNBUFFERED=1 PYTHONDONTWRITEBYTECODE=1 ECONOMY_DB_CONCURRENCY=3
+ExecStart=/opt/economy-game/current/.venv/bin/python -m uvicorn economy.server:factory --factory --host 127.0.0.1 --port 8765 --workers 1 --limit-concurrency 8 --timeout-keep-alive 5 --no-access-log
 Restart=on-failure
 RestartSec=5
 MemoryHigh=280M
