@@ -86,7 +86,7 @@ class CalendarLab(CorporateLab):
     def rate_vote(self,s,proposal,rng):
         if self.board_record is None:
             _,record=board_vote(s,s.rate,rng)
-            record.update(held=False,origin='SIMULATED_NO_MEETING',for_=None)
+            record.update(held=False,origin='SIMULATED_NO_MEETING')
             record['for']=0;record['against']=0;record['present']=0
             return self.announced_rate,record
         return self.announced_rate,dict(self.board_record)
@@ -199,7 +199,7 @@ class CalendarSession:
             record.update(held=True,date=begin.isoformat(),emergency=cb.emergency,
                           schedule=self.meeting() or 'SIMULATED_EMERGENCY')
             self.board_record=record;self.board_history.append(dict(record))
-            self._publish('key_rate_decision',begin.isoformat(),begin,{'rate':self.announced_rate,**record})
+            self._publish('key_rate_decision',begin.isoformat(),begin,{'rate':self.announced_rate,'proposal':proposal,'approved':record['approved'],'emergency':cb.emergency,'schedule':record['schedule']})
             self._publish('meeting_summary',begin.isoformat(),begin+timedelta(days=12),{'votes_for':record['for'],'votes_against':record['against']})
             if cb.emergency:self.emergency_used=True
         end=self.boundary()
