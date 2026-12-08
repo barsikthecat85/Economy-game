@@ -26,6 +26,8 @@ jobs:
       ECONOMY_SECURE_COOKIE: '0'
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -33,6 +35,23 @@ jobs:
       - run: python -m economy.init_db
       - run: python -m unittest discover -s tests -v
       - run: python -m economy --months 49 > /tmp/economy-demo.jsonl
+      - name: Verify unchanged production engine
+        run: |
+          baseline=$(mktemp -d)
+          git archive cf98a45a23517f2f18645edf2737e800e4965410 | tar -x -C "$baseline"
+          (cd "$baseline"; PYTHONPATH="$baseline" python "$GITHUB_WORKSPACE/tests/legacy_fingerprint.py") > /tmp/legacy.sha
+          PYTHONPATH="$GITHUB_WORKSPACE" python tests/legacy_fingerprint.py > /tmp/current.sha
+          cmp /tmp/legacy.sha /tmp/current.sha
+          echo "LEGACY FINGERPRINT PASS $(cat /tmp/current.sha)"
+      - name: GAME-09 offline research benchmark
+        run: |
+          python -m economy.research --seeds 20 > /tmp/game09.json
+          python -c 'import json; d=json.load(open("/tmp/game09.json")); print("GAME09_REPORT "+json.dumps(d,ensure_ascii=False))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game09-research-report
+          path: /tmp/game09.json
+
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_smoke.py
       - run: python tests/load_smoke.py

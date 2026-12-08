@@ -142,10 +142,13 @@ def npc(s, role):
     raise ValueError('role')
 
 
-def advance(s, cb, fin):
+def advance(s, cb, fin, *, lab=None):
+    # Research hook is opt-in; production uses the original deterministic path.
     validate(cb,fin)
     events=[]
-    external,war,sanctions,oil,external_events=external_step(s.external,s.war,s.oil,rng_for(s,'external'))
+    external_result=external_step(s.external,s.war,s.oil,rng_for(s,'external'))
+    if lab is not None: external_result=lab.external(s,external_result)
+    external,war,sanctions,oil,external_events=external_result
     events.extend(external_events)
     war_delta=war-s.war
     rate,board=board_vote(s,cb.rate,rng_for(s,'board'))
@@ -164,6 +167,9 @@ def advance(s, cb, fin):
     growth=clamp(.88*s.gdp_growth+.12*(2.2-.45*(lagged-s.expectations-2)-2*stress+4*fiscal_impulse-tax_drag+.025*(trade_open['goods_balance']-11.5)-.45*(external.technology-.65)-.8*(1-external.export_capacity)-.15*sum(r.arrears for r in s.regions)-.2*s.sfr_arrears)-.4*max(0,war_delta),-15,12)
     exp=clamp(.88*s.expectations+.12*s.inflation+.6*war_delta,1,40)
     inflation=clamp(.90*s.inflation+.10*(4+.55*(exp-4)-.40*(lagged-exp-2)+.55*growth)+8*math.log(usd/s.usd)+.45*vat_shock+.6*(external.technology-s.external.technology), -5,60)
+    macro_report=None
+    if lab is not None:
+        stress,usd,growth,exp,inflation,macro_report=lab.macro(s,rate,fin,approved,policy,external,war,sanctions,trade_open,rng_for(s,'fx').gauss(0,.018))
     y2=clamp(.65*s.yield_2y+.35*(rate+1.5*stress),.5,50)
     y10=clamp(.8*s.yield_10y+.2*(exp+3+3*stress+.025*s.debt),.5,50)
     spread=clamp(.75*s.credit_spread+.25*(2+5*stress+max(0,-growth)+max(0,12-100*s.bank_capital/s.bank_rwa)),.5,35)
@@ -221,6 +227,7 @@ def advance(s, cb, fin):
     operating_profit=.08-.0015*max(0,rate-10)*s.bank_rwa/12
     rwa=max(1,s.bank_rwa*(1+.001*growth-.002*cb.prudential))
     free_liquidity=max(0,s.bank_liquidity*.92-.3*defaults-.3*max(0,stress-s.stress))
+    if lab is not None: free_liquidity=lab.free_liquidity(s,defaults,stress)
     collateral=max(0,min(s.debt*.15,s.bank_rwa*.05)*(1- min(.5,max(0,y10-s.yield_10y)*.04)))
     repo_result=repo(s.repo_outstanding,s.repo_rate,free_liquidity,cb.liquidity,rate+.1,stress,collateral)
     liquidity=repo_result['liquidity']
@@ -265,6 +272,7 @@ def advance(s, cb, fin):
     levels,corp,market=daily_market(s,new,ledger,rng_for)
     new=replace(new,repo_outstanding=repo_result['outstanding'],repo_rate=repo_result['rate'],sector_indices=levels,corp_index=corp,stock_index=math.fsum(w*x for w,x in zip(WEIGHTS,levels)))
     ledger.update(auction=auction_result,repo=repo_result,market=market,fiscal=fiscal,politics=political_report(inst,cb_cap,fin_cap,board,bill),external={**asdict(external),'origin':'SIMULATED','trade':trade_close},corporate=firm_reports,banking={**bank_report,'balances':bank_balances(banks,liquidity,repo_result['outstanding']),'credit_supply':credit_supply(banks),'recap_proposed':proposed_recap,'recap_funded':actual_recap,'recap_cancelled':cancelled,'systemic_crisis':resolution})
+    if macro_report is not None: ledger['research_macro']=macro_report
     return new,ledger
 
 
