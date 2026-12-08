@@ -62,3 +62,7 @@ Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` the
 ## GAME-09.2 research (offline only)
 
 `python -m economy.research09_2 --seeds 20` compares the unchanged GAME-09 research version with the candidate 0.6.1 and reports historical reference diagnostics. See [GAME-09.2](docs/game09_2.md). Production version and saves remain unchanged.
+
+## GAME-09.3 / GAME-10 offline research
+
+`python -m economy.research09_3 --seeds 20` compares 48 fictional corporate borrower cohorts with GAME-09.2 and runs four full calendar prototype campaigns. See [research design](docs/game09_3_10.md) and [GAME-11–16 roadmap](docs/roadmap_game11_16.md). Not enabled in the production web game.
