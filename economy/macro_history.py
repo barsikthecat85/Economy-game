@@ -47,6 +47,7 @@ def report():
     a,b=fit(train)
     out={'origin':'RETROSPECTIVE_CONDITIONAL','observations':len(history()),
          'fit':{'alpha':a,'beta':b,'start':train[0][0],'end':train[-1][0]},
+         'train':{'start':train[0][0],'end':train[-1][0]},
          'holdout':{'start':test[0][0],'end':test[-1][0]}}
     for label,subset in [('train',train),('holdout',test)]:
         out[label].update(fitted=metrics(subset,a,b),persistence=metrics(subset,0,0),anchor_only=metrics(subset,.06,0))
