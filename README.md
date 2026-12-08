@@ -66,3 +66,7 @@ Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` the
 ## GAME-09.3 / GAME-10 offline research
 
 `python -m economy.research09_3 --seeds 20` compares 48 fictional corporate borrower cohorts with GAME-09.2 and runs four full calendar prototype campaigns. See [research design](docs/game09_3_10.md) and [GAME-11–16 roadmap](docs/roadmap_game11_16.md). Not enabled in the production web game.
+
+## GAME-11 — events and financial sentiment (research only)
+
+`python -m economy.research11 --seeds 4` runs 16 full calendar scenarios with 220 authored fictional event templates, heterogeneous sentiment, auction repricing and a synthetic capitalization/GDP measure. See [GAME-11](docs/game11.md). Not enabled in the deployed web game.

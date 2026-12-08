@@ -263,6 +263,9 @@ def advance(s, cb, fin, *, lab=None):
     revenue,spending,deficit=(fiscal[k] for k in ('revenue','spending','deficit'))
     draw,issued,use_cash,arrears,surplus=(fiscal[k] for k in ('fund_draw','net_issuance','cash_used','arrears','surplus_to_cash'))
     auction_result=fiscal['auction']; cancelled=fiscal['recap_cancelled']
+    auction_feedback=None
+    if lab is not None and hasattr(lab,'auction_feedback'):
+        y2,y10,auction_feedback=lab.auction_feedback(s,y2,y10,auction_result)
     new_lots=roll_debt(lots,fiscal['principal_paid'],auction_result['books'])
     banks,recap_events,actual_recap=recapitalize(banks,fiscal['recap_funded']); events.extend(recap_events)
     capital=math.fsum(b.equity for b in banks)
@@ -287,6 +290,9 @@ def advance(s, cb, fin, *, lab=None):
     events.extend(political_events)
     ledger={'revenue':revenue,'spending':spending,'deficit':deficit,'fund_draw':draw,'net_issuance':issued,'cash_used':use_cash,'surplus_to_cash':surplus,'arrears':arrears,'bank_loss':bank_loss,'bond_loss':bond_loss,'events':events,'version':VERSION,'turn':new.turn}
     if sector_losses is not None: ledger['research_sector_losses']=sector_losses
+    if auction_feedback is not None: ledger['research_auction_feedback']=auction_feedback
+    if lab is not None and hasattr(lab,'market_risk'):
+        ledger['research_market_risk']=lab.market_risk(s,new)
     levels,corp,market=daily_market(s,new,ledger,rng_for)
     new=replace(new,repo_outstanding=repo_result['outstanding'],repo_rate=repo_result['rate'],sector_indices=levels,corp_index=corp,stock_index=math.fsum(w*x for w,x in zip(WEIGHTS,levels)))
     ledger.update(auction=auction_result,repo=repo_result,market=market,fiscal=fiscal,politics=political_report(inst,cb_cap,fin_cap,board,bill),external={**asdict(external),'origin':'SIMULATED','trade':trade_close},corporate=firm_reports,banking={**bank_report,'balances':bank_balances(banks,liquidity,repo_result['outstanding']),'credit_supply':credit_supply(banks),'recap_proposed':proposed_recap,'recap_funded':actual_recap,'recap_cancelled':cancelled,'systemic_crisis':resolution})
