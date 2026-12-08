@@ -8,6 +8,8 @@ from economy.game11 import EventSession,EventMarketLab
 from economy.society11 import Society,HOUSEHOLDS,INVESTORS
 from economy.market_feedback11 import auction_feedback,Capitalization
 from economy.corporate_lab import lab_start
+from economy.core import CB,Fin,advance
+from economy.research import accounting
 from economy.research11 import run_campaign
 
 class EventTests(unittest.TestCase):
@@ -91,3 +93,19 @@ class EventTests(unittest.TestCase):
         r=run_campaign(1000,'credit_crisis')
         self.assertEqual(r['primary_events'],1485);self.assertEqual(r['months'],49)
         self.assertGreater(r['unique_templates'],200);self.assertGreater(r['neutral'],300)
+
+    def test_auction_reprices_accounting_market_without_refunding(self):
+        class NoFeedback(EventMarketLab):
+            def auction_feedback(self,s,y2,y10,auction):
+                return y2,y10,{'origin':'CONTROL','tenors':{}}
+        s=lab_start(1000)
+        cb=CB(s.rate);fin=Fin()
+        a,l=advance(s,cb,fin,lab=EventMarketLab(announced_rate=s.rate))
+        b,m=advance(s,cb,fin,lab=NoFeedback(announced_rate=s.rate))
+        accounting(s,a,l);accounting(s,b,m)
+        self.assertEqual(l['auction'],m['auction'])
+        self.assertEqual((a.debt,a.cash,a.fund),(b.debt,b.cash,b.fund))
+        self.assertNotEqual(a.yield_10y,b.yield_10y)
+        self.assertNotEqual(a.bond_index,b.bond_index)
+        self.assertNotEqual(a.stock_index,b.stock_index)
+        self.assertEqual(l['market']['days'][-1]['yield_10y'],a.yield_10y)
