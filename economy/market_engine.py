@@ -88,6 +88,8 @@ def daily_market(s,n,ledger,rng_for):
     for i,k in enumerate(SECTORS):
         shock=rng_for(s,'sector:'+k).gauss(0,.025)
         loss=.30 if names[i] in firm_default else 0
+        if 'research_sector_losses' in ledger:
+            loss=.30*ledger['research_sector_losses'].get(names[i],0.)
         if k=='banks': loss+=min(.5,ledger['bank_loss']/max(s.bank_capital,.01))
         # price index excluding dividends; dividends separate illustrative yield.
         change=.006*n.gdp_growth+oil_beta[i]*oil-duration[i]*dr/100-.18*risk-loss+shock
