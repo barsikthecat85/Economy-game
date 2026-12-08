@@ -57,6 +57,7 @@ class AuthoritySession(EventSession):
         x.facility_open_cash=x.facilities.cash
         x.listed={f.name for f in x.state.firms if sector(f) in SECTOR_MAP and f.name.endswith(('borrower-A','borrower-B'))}
         return x
+    def instrument_catalog(self):return TOOLS
     def staff_remaining(self,role):
         return STAFF_LIMIT-self.staff.get((role,(self.day-START).days//7),0)
     def boundary(self):
@@ -72,7 +73,7 @@ class AuthoritySession(EventSession):
         spent={'cb':0,'fin':0};seen=set();prepared=[]
         bank_names={b.name for b in self.state.banks};firm_names={f.name for f in self.state.firms if sector(f) in SECTOR_MAP}
         for o in orders:
-            t=validate_order(o,bank_names,firm_names)
+            t=validate_order(o,bank_names,firm_names,self.instrument_catalog())
             if (o.role=='cb' and self.state.institutions.cb_departed) or (o.role=='fin' and self.state.institutions.fin_departed):raise ValueError('office departed')
             key=(o.kind,o.target)
             if key in seen or any((r['kind'],r['target'])==key and r['status']=='PENDING' for r in self.orders):raise ValueError('duplicate pending order')
