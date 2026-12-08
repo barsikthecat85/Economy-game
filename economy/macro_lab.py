@@ -28,7 +28,7 @@ def fiscal_impulse(s,fin,approved):
                  max(-p['defense']/12,fin.defense_delta),
                  max(-max(0,p['social']-p['sfr_federal'])/12,fin.social_delta),
                  max(-max(0,p['region_revenue']-p['region_own'])/12,fin.region_transfer)))
-    return 1200*monthly/p['gdp']
+    return 1200*monthly/p.get('gdp',235.067) # 2026 statutory GDP, 426-FZ
 
 def inflation_step(cpi,expectations,price_gap,growth,fx_change,vat_shock,technology_delta):
     # Structural assumptions, NOT estimates from the failed holdout model.
