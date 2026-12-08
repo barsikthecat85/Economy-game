@@ -58,3 +58,29 @@ class DeployTests(unittest.TestCase):
                 with db.tx(): pass
         self.assertTrue(db.slots.acquire(blocking=False))
         db.slots.release()
+
+    def test_https_reload_retry(self):
+        import tempfile
+        with tempfile.TemporaryDirectory() as d:
+            script = r'''
+source deploy/route_health.sh
+sleep(){ :; }
+curl(){
+    local out
+    while [[ $# -gt 0 ]]; do
+        if [[ "$1" == -o ]]; then out=$2; shift 2; else shift; fi
+    done
+    n=$(cat "$out.counter" 2>/dev/null || echo 0)
+    n=$((n+1))
+    echo "$n" >"$out.counter"
+    if [[ $n == 1 ]]; then echo 'old upstream' >"$out"; printf 404
+    elif [[ $n == 2 ]]; then echo '{}' >"$out"; printf 200
+    else echo '{"status":"ok","storage":"postgresql","engine_version":"0.5.0"}' >"$out"; printf 200
+    fi
+}
+wait_economy_https "$1"
+'''
+            r=subprocess.run(['bash','-ec',script,'test',d],cwd=ROOT,capture_output=True,text=True)
+            self.assertEqual(r.returncode,0,r.stdout+r.stderr)
+            self.assertIn('HTTPS HEALTH PASS (attempt 3)',r.stdout)
+            self.assertIn('postgresql',(Path(d)/'public-health.json').read_text())
