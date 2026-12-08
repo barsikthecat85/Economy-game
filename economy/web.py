@@ -73,7 +73,7 @@ def snapshot(key,e):
     y,_=game_month(min(s.turn,48))
     principal,coupon=debt_due(s.debt_lots)
     return {**summary(key,e),'origin':'SIMULATED','engine_version':VERSION,'web_version':WEB_VERSION,
-        'state':state,'observed':observed() if s.turn==0 else {},
+        'state':state,'observed':observed(),
         'market':market_snapshot(s),'firms':[{'name':f.name,**firm_balance(f)} for f in s.firms],
         'banks':bank_balances(s.banks,s.bank_liquidity,s.repo_outstanding),
         'budget_plan':plan(y),'debt_due_next':{'principal':principal,'coupon':coupon},
