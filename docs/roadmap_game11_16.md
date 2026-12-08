@@ -43,3 +43,6 @@ Every non-obvious KPI, chart series, table heading and decision must have a comp
 
 ### GAME-12.1 FX and severe external crisis
 Separate discretionary CB interventions and fiscal-agent currency operations; reserve constraints, accounting and limited FX impact, no arbitrary exchange-rate peg. Full fiscal-rule mirroring and reserve revaluation remain open. Rare abstract severe conflict episode with hidden duration, calendar interruption and market/macro effects; game hazard not a real-world probability. See docs/game12_fx.md. All new fields and actions have context icons.
+
+### GAME-12.2 / GAME-13 implementation snapshot
+See docs/game13.md: limited daily pre-issuance and budget prepayments reconciled at close, tracked cash and equity holdings, actual matched equity trades, nominal OFZ claims/coupons, bankruptcy delistings, private bank recap, independent institution votes and actors. Full daily budget/revenue, secondary debt trades, individual bank resolution and comprehensive investor balance sheets remain open; no production activation. Context help for six actions and new metrics.
