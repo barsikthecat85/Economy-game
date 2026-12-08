@@ -32,7 +32,7 @@ class EngineTests(unittest.TestCase):
         s=start(); n,l=advance(s,CB(14,1),Fin())
         self.assertEqual((n,l),advance(s,CB(14,1),Fin()))
         self.assertEqual(n,decode(encode(n)))
-        self.assertAlmostEqual(l['auction']['accepted'],l['net_issuance'])
+        self.assertAlmostEqual(l['auction']['accepted'],l['fiscal']['gross_issuance'])
         self.assertAlmostEqual(n.repo_outstanding,l['repo']['outstanding'])
         days=l['market']['days']; last=days[-1]
         for k in ('ruonia','yield_2y','yield_10y','usd','stock_index'):

@@ -53,5 +53,5 @@ def market_snapshot(s: State) -> dict:
 
 
 def auction_report(ledger: dict) -> dict:
-    """Reconcile actual simulated net funding, not a fictional gross auction book."""
-    return {'origin':'SIMULATED','turn':ledger['turn'],'net_issuance_trn':ledger['net_issuance'], 'fund_draw_trn':ledger['fund_draw'],'cash_used_trn':ledger['cash_used'],'arrears_trn':ledger['arrears']}
+    """Reconcile simulated gross and net financing."""
+    return {'origin':'SIMULATED','turn':ledger['turn'],'net_issuance_trn':ledger['net_issuance'],'gross_issuance_trn':ledger.get('fiscal',{}).get('gross_issuance',ledger['net_issuance']),'principal_paid_trn':ledger.get('fiscal',{}).get('principal_paid',0), 'fund_draw_trn':ledger['fund_draw'],'cash_used_trn':ledger['cash_used'],'arrears_trn':ledger['arrears']}

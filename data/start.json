@@ -1,15 +1,80 @@
 {
   "as_of": "2026-12-08",
   "observed": {
-    "rate": {"value":14.0,"date":"2026-12-08","source":"https://www.cbr.ru/key-indicators/"},
-    "inflation": {"value":6.9,"date":"2026-10","source":"https://www.cbr.ru/key-indicators/"},
-    "ruonia": {"value":13.81,"date":"2026-12-07","source":"https://www.cbr.ru/key-indicators/"},
-    "usd": {"value":83.2502,"date":"2026-12-08","source":"https://www.cbr.ru/key-indicators/"},
-    "cny": {"value":12.433,"date":"2026-12-08","source":"https://www.cbr.ru/key-indicators/"},
-    "budget_revenue_plan_2027": {"value":43.3,"date":"2026-11-30","source":"https://www.consultant.ru/law/hotdocs/96472.html"},
-    "budget_spending_plan_2027": {"value":48.8,"date":"2026-11-30","source":"https://www.consultant.ru/law/hotdocs/96472.html"},
-    "budget_revenue_2026_10m": {"value":33.176,"date":"2026-10","source":"https://telegram.me/s/minfin?q=%23%D0%91%D1%8E%D0%B4%D0%B6%D0%B5%D1%82"},
-    "budget_spending_2026_10m": {"value":38.410,"date":"2026-10","source":"https://telegram.me/s/minfin?q=%23%D0%91%D1%8E%D0%B4%D0%B6%D0%B5%D1%82"}
+    "rate": {
+      "value": 14,
+      "date": "2026-12-08",
+      "source": "https://www.cbr.ru/key-indicators/"
+    },
+    "inflation": {
+      "value": 6.9,
+      "date": "2026-10",
+      "source": "https://www.cbr.ru/key-indicators/"
+    },
+    "ruonia": {
+      "value": 13.81,
+      "date": "2026-12-07",
+      "source": "https://www.cbr.ru/key-indicators/"
+    },
+    "usd": {
+      "value": 83.2502,
+      "date": "2026-12-08",
+      "source": "https://www.cbr.ru/key-indicators/"
+    },
+    "cny": {
+      "value": 12.433,
+      "date": "2026-12-08",
+      "source": "https://www.cbr.ru/key-indicators/"
+    },
+    "budget_revenue_plan_2027": {
+      "value": 43.2972077079,
+      "date": "2026-11-30",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_550091/5846a14df4f1ffb3aae17da89b22d1144e11c8ee/"
+    },
+    "budget_spending_plan_2027": {
+      "value": 48.7404434337,
+      "date": "2026-11-30",
+      "source": "https://www.consultant.ru/document/cons_doc_LAW_550091/5846a14df4f1ffb3aae17da89b22d1144e11c8ee/"
+    },
+    "budget_revenue_2026_10m": {
+      "value": 33.176,
+      "date": "2026-10",
+      "source": "https://telegram.me/s/minfin?q=%23%D0%91%D1%8E%D0%B4%D0%B6%D0%B5%D1%82"
+    },
+    "budget_spending_2026_10m": {
+      "value": 38.41,
+      "date": "2026-10",
+      "source": "https://telegram.me/s/minfin?q=%23%D0%91%D1%8E%D0%B4%D0%B6%D0%B5%D1%82"
+    },
+    "nwf_liquid": {
+      "value": 3.483972,
+      "date": "2026-12-01",
+      "publication_date": "2026-12-08",
+      "source": "https://www.interfax.ru/amp/1134036",
+      "origin": "MINFIN_REPORTED_BY_INTERFAX"
+    }
   },
-  "assumptions": {"gdp_growth":0.8,"expectations":12.5,"oil":60,"stress":0.45,"war":0.65,"sanctions":0.65,"bank_capital":17,"bank_rwa":120,"bank_liquidity":4,"debt":38,"fund":3.5,"cash":1,"yield_2y":14.5,"yield_10y":14.8,"stock_index":100,"bond_index":100,"credit_spread":4,"real_income":100,"unemployment":2.5,"political_cb":65,"political_fin":65}
+  "assumptions": {
+    "gdp_growth": 0.8,
+    "expectations": 12.5,
+    "oil": 60,
+    "stress": 0.45,
+    "war": 0.65,
+    "sanctions": 0.65,
+    "bank_capital": 17,
+    "bank_rwa": 120,
+    "bank_liquidity": 4,
+    "debt": 38,
+    "fund": 3.483972,
+    "cash": 1,
+    "yield_2y": 14.5,
+    "yield_10y": 14.8,
+    "stock_index": 100,
+    "bond_index": 100,
+    "credit_spread": 4,
+    "real_income": 100,
+    "unemployment": 2.5,
+    "political_cb": 65,
+    "political_fin": 65
+  }
 }
