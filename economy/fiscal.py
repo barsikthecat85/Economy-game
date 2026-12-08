@@ -170,7 +170,7 @@ def subnational(s,flow,tax,rate,stress):
     used=min(reserve,max(0,gap)); arrears=max(0,gap-used); reserve=reserve-used+max(0,-gap)
     return tuple(states),reserve,arrears,{'regions':reports,'region_revenue':sum(r['revenue'] for r in reports),'region_spending':sum(r['spending'] for r in reports),'sfr':{'revenue':sfr_revenue,'spending':sfr_spending,'own_revenue':own_sfr,'federal_transfer':flow['sfr_transfer'],'regional_transfer':region_sfr,'external_transfer':external,'reserve':reserve,'arrears':arrears,'opening_arrears':s.sfr_arrears,'reserve_used':used}}
 
-def funding(s,fin,approved,flow,principal,stress,y2,y10,liquidity,rng,auction,recap):
+def funding(s,fin,approved,flow,principal,stress,y2,y10,liquidity,rng,auction,recap,*,prepaid=0.):
     revenue=math.fsum(flow['revenue_parts'].values())
     spending=math.fsum(flow['expense_parts'].values())+recap
     deficit=spending-revenue
@@ -191,7 +191,8 @@ def funding(s,fin,approved,flow,principal,stress,y2,y10,liquidity,rng,auction,re
     # Protect debt service first: the remaining budget shortfall is ordinary arrears up to
     # available operating obligations; unpaid principal remains in the debt stock, never expensed.
     ordinary_due=max(0,spending+s.arrears)
-    arrears=min(ordinary_due,short); unpaid_principal=min(principal,max(0,short-arrears))
+    if not 0<=prepaid<=ordinary_due+1e-10:raise ValueError('invalid prepaid spending')
+    arrears=min(max(0,ordinary_due-prepaid),short); unpaid_principal=min(principal,max(0,short-arrears))
     principal_paid=principal-unpaid_principal
     signed_draw=draw-deposit
     surplus=max(0,-(deficit+s.arrears+principal_paid-signed_draw-gross))
