@@ -52,6 +52,14 @@ jobs:
           name: game09-3-calendar-report
           path: /tmp/game09_3.json
 
+      - name: GAME-11 event and market calendar benchmark
+        run: |
+          python -m economy.research11 --seeds 4 > /tmp/game11.json
+          python -c 'import json; d=json.load(open("/tmp/game11.json")); print("GAME11_REPORT "+json.dumps(d,ensure_ascii=False))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game11-event-market-report
+          path: /tmp/game11.json
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_smoke.py
       - run: python tests/load_smoke.py
