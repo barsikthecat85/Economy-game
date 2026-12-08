@@ -70,3 +70,7 @@ Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` the
 ## GAME-11 — events and financial sentiment (research only)
 
 `python -m economy.research11 --seeds 4` runs 16 full calendar scenarios with 220 authored fictional event templates, heterogeneous sentiment, auction repricing and a synthetic capitalization/GDP measure. See [GAME-11](docs/game11.md). Not enabled in the deployed web game.
+
+## GAME-12 authority (research only)
+
+`python -m economy.research12 --seeds 2` verifies eight full calendar campaigns with daily facility settlement and primary issue accounting. `python -m economy.briefing12 --role cb > briefing.html` generates a read-only offline briefing with contextual icons. See [GAME-12](docs/game12.md) for implemented scope and limits. No production activation.
