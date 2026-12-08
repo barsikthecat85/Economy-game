@@ -41,23 +41,17 @@ chmod -R a+rX "$release"
 (umask 022; python3 -m venv "$release/.venv"; "$release/.venv/bin/python" -m pip install --disable-pip-version-check --no-cache-dir -r "$release/requirements-web.txt")
 chmod -R a+rX "$release"
 ln -s "$release" "$base/current"
-# Isolated service account; PostgreSQL peer authentication, no password in repo or process args.
+# Isolated service account; dedicated DB and role in selected existing instance.
+source "$release/deploy/db_backend.sh"
+db_select
 useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin economy_game
-pg(){ runuser -u postgres -- psql -X -v ON_ERROR_STOP=1 -At -d postgres "$@"; }
-pg -c 'CREATE ROLE economy_game LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE NOREPLICATION CONNECTION LIMIT 12'
-pg -c 'CREATE DATABASE economy_game OWNER economy_game'
-pg -c 'REVOKE ALL ON DATABASE economy_game FROM PUBLIC'
-# Scope these changes to the dedicated role and database only.
-pg -c "ALTER ROLE economy_game IN DATABASE economy_game SET statement_timeout = '10s'"
-pg -c "ALTER ROLE economy_game IN DATABASE economy_game SET idle_in_transaction_session_timeout = '15s'"
-runuser -u economy_game -- psql -X -At -v ON_ERROR_STOP=1 -d economy_game -c 'SELECT current_user' | grep -Fx economy_game
-cat >/etc/economy-game.env <<'ENV'
-ECONOMY_DATABASE_URL=postgresql:///economy_game?user=economy_game
-ECONOMY_SECURE_COOKIE=1
-ECONOMY_ORIGIN=https://stocks-lab.ru
-ENV
+db_create
+if [[ "$DB_BACKEND" == docker ]]; then db_acl_check; fi
+# Password kept in root-only env file, never passed in process arguments.
+printf 'ECONOMY_DATABASE_URL=%s\nECONOMY_SECURE_COOKIE=1\nECONOMY_ORIGIN=https://stocks-lab.ru\nECONOMY_DB_BACKEND=%s\n' "$DB_DSN" "$DB_BACKEND" >/etc/economy-game.env
 chmod 0600 /etc/economy-game.env
-(cd "$release" && runuser -u economy_game -- env PYTHONDONTWRITEBYTECODE=1 ECONOMY_DATABASE_URL='postgresql:///economy_game?user=economy_game' .venv/bin/python -m economy.init_db)
+(cd "$release" && printf '%s' "$DB_DSN" | runuser -u economy_game -- env PYTHONDONTWRITEBYTECODE=1 .venv/bin/python -c 'import sys; from economy.persistence import DB; db=DB(sys.stdin.read()); db.init(); print("Economy Game schema ready")')
+unset DB_DSN DB_PASSWORD
 install -d -m 0700 /var/backups/economy-game
 install -m 0644 "$release/deploy/economy-game.service" /etc/systemd/system/economy-game.service
 install -m 0644 "$release/deploy/economy-game-backup.service" /etc/systemd/system/economy-game-backup.service
