@@ -1,4 +1,5 @@
-# Economy Game — v0.5.0
+# Economy Game — Web v0.6.0 / Engine v0.5.0
+
 
 Экспериментальная российская экономическая стратегия, старт 8 декабря 2026 года. Python 3.12, стандартная библиотека, без платных API. Все будущие события и показатели — игровые, не финансовый прогноз. Отдельный проект, не зависит от Stocks Lab и Bond Lab.
 
@@ -33,3 +34,15 @@ Federal, regional and SFR fiscal subsystem with dated legislative anchors, persi
 ## GAME-05 (current)
 
 Fictional institutional votes, fiscal approval, role departure, strategic and diplomatic external events, sanctions and trade settlement. [Documentation](docs/game05.md) and [dated baseline](data/external_baseline.json). All future political and economic events are simulated, not forecasts. The web application is not deployed yet.
+
+## GAME-06 (current)
+
+Рабочий браузерный MVP, независимые временные кампании, решения ЦБ/Минфина, расчётные графики, новости и журнал. Запуск из корня:
+
+```sh
+python -m venv .venv
+.venv/bin/pip install -r requirements-web.txt
+.venv/bin/python -m uvicorn economy.web:app --host 127.0.0.1 --port 8765
+```
+
+Откройте http://127.0.0.1:8765. Один процесс, временное хранение в памяти. Не публиковать как production до GAME-07/08. [Документация](docs/game06.md). Устаревшие описания GAME-01–05 выше сохранены как история разработки. Версия математического ядра не изменена.
