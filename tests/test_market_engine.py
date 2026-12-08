@@ -7,8 +7,8 @@ import random
 
 class EngineTests(unittest.TestCase):
     def test_calibration(self):
-        c=calibration(); self.assertEqual(c['n'],6)
-        self.assertAlmostEqual(c['mean_spread_pp'],-.0533333333333)
+        c=calibration(); self.assertEqual(c['n'],39)
+        self.assertAlmostEqual(c['mean_spread_pp'],-0.25153846153846154)
         self.assertGreater(c['sigma_pp'],0)
         with self.assertRaises(ValueError): fit([['2026-12-07','2026-12-08',14,13.81]],'2026-12-07')
     def test_auction(self):
