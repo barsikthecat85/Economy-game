@@ -76,6 +76,14 @@ jobs:
         with:
           name: game13-settlement-report
           path: /tmp/game13.json
+      - name: GAME-14 forecast vintage and policy evaluation campaigns
+        run: |
+          python -m economy.research14 --seeds 1 > /tmp/game14.json
+          python -c 'import json; d=json.load(open("/tmp/game14.json")); print("GAME14_REPORT "+json.dumps(d,ensure_ascii=False))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game14-advisors-report
+          path: /tmp/game14.json
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_smoke.py
       - run: python tests/load_smoke.py
