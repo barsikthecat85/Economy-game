@@ -78,3 +78,7 @@ Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` the
 ## GAME-12.1 FX and external crisis (research only)
 
 `python -m economy.briefing12 --fx --role cb > briefing.html` previews FX actions and severe escalation indicators. See [GAME-12.1](docs/game12_fx.md). Not enabled in the production game.
+
+## GAME-12.2 / GAME-13 (research only)
+
+`python -m economy.research13 --seeds 1` runs four full calendar campaigns with finite portfolios, prefunding and autonomous actor decisions. `python -m economy.briefing12 --agents --role fin > briefing.html` generates an offline briefing with information icons. See [GAME-13](docs/game13.md) for precise limitations. No production activation.
