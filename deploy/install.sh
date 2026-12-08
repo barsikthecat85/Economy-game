@@ -38,8 +38,8 @@ onexit(){
 trap onexit EXIT
 git archive "$sha" | tar -x -C "$release"
 chmod -R a+rX "$release"
-python3 -m venv "$release/.venv"
-"$release/.venv/bin/python" -m pip install --disable-pip-version-check --no-cache-dir -r "$release/requirements-web.txt"
+(umask 022; python3 -m venv "$release/.venv"; "$release/.venv/bin/python" -m pip install --disable-pip-version-check --no-cache-dir -r "$release/requirements-web.txt")
+chmod -R a+rX "$release"
 ln -s "$release" "$base/current"
 # Isolated service account; PostgreSQL peer authentication, no password in repo or process args.
 useradd --system --user-group --no-create-home --home-dir /nonexistent --shell /usr/sbin/nologin economy_game
@@ -57,7 +57,7 @@ ECONOMY_SECURE_COOKIE=1
 ECONOMY_ORIGIN=https://stocks-lab.ru
 ENV
 chmod 0600 /etc/economy-game.env
-(cd "$release" && runuser -u economy_game -- env ECONOMY_DATABASE_URL='postgresql:///economy_game?user=economy_game' .venv/bin/python -m economy.init_db)
+(cd "$release" && runuser -u economy_game -- env PYTHONDONTWRITEBYTECODE=1 ECONOMY_DATABASE_URL='postgresql:///economy_game?user=economy_game' .venv/bin/python -m economy.init_db)
 install -d -m 0700 /var/backups/economy-game
 install -m 0644 "$release/deploy/economy-game.service" /etc/systemd/system/economy-game.service
 install -m 0644 "$release/deploy/economy-game-backup.service" /etc/systemd/system/economy-game-backup.service
@@ -114,7 +114,8 @@ python3 - "$state/public-health.json" <<'PY'
 import sys,json
 v=json.load(open(sys.argv[1])); assert v['status']=='ok' and v['storage']=='postgresql'
 PY
-curl --max-time 10 --resolve stocks-lab.ru:443:127.0.0.1 -fsS https://stocks-lab.ru/economy/ | grep -q 'Экономический штаб'
+curl --max-time 10 --resolve stocks-lab.ru:443:127.0.0.1 -fsS https://stocks-lab.ru/economy/ >"$state/index.html"
+grep -q 'Экономический штаб' "$state/index.html"
 after=$(probe)
 printf '%s\n' "$after" >"$state/sites.after"
 [[ "$before" == "$after" ]] || { echo 'STOP: existing site HTTP statuses changed'; exit 1; }
