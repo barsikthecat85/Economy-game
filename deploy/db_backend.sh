@@ -52,7 +52,7 @@ db_acl_check(){
     # the game role to other databases or reading any user table contents.
     local dbs db count
     dbs=$(db_admin -d postgres -c "SELECT datname FROM pg_database WHERE datallowconn AND NOT datistemplate AND datname<>'economy_game' AND has_database_privilege('economy_game',oid,'CONNECT')") || return 1
-    while IFS= read -r db; do
+    while IFS= read -r db <&3; do
         [[ -n "$db" ]] || continue
         count=$(db_admin -d "$db" -c "SELECT
           (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
@@ -61,9 +61,9 @@ db_acl_check(){
                     WHEN c.relkind IN ('r','p','v','m','f') THEN has_table_privilege('economy_game',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('economy_game',c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
                     ELSE false END)
           +(SELECT count(*) FROM pg_namespace n WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND has_schema_privilege('economy_game',n.oid,'CREATE'))
-          +(SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND p.prosecdef AND has_function_privilege('economy_game',p.oid,'EXECUTE'))") || return 1
+          +(SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND p.prosecdef AND has_function_privilege('economy_game',p.oid,'EXECUTE'))" </dev/null) || return 1
         [[ "$count" == 0 ]] || { echo 'STOP: shared database grants unsafe effective privileges; no ACL changes made' >&2; return 1; }
-    done <<<"$dbs"
+    done 3<<<"$dbs"
     echo 'DB ACL PASS: no detected application-table/sequence/create/definer privileges in other connectable databases'
 }
 db_dump(){
