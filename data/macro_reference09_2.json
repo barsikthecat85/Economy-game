@@ -1,0 +1,88 @@
+{
+  "as_of": "2026-12-08",
+  "origin": "OBSERVED_REVISED_SNAPSHOTS",
+  "notes": "Selected official observations, mixed release vintages, not a complete real-time dataset. GDP denominator and federal budget from Duma July 2026 conclusion; real growth separate Rosstat vintages. Annual FX end-of-year official rate, not market close. Bank profits annual published headline values, not operating profits or retained earnings.",
+  "sources": {
+    "budget": "https://base.garant.ru/411685094/",
+    "gdp_2021_2023": "https://rosstat.gov.ru/folder/313/document/254129",
+    "gdp_2022_2024": "https://rosstat.gov.ru/folder/313/document/277380",
+    "gdp_2025": "https://rosstat.gov.ru/storage/mediabank/52_10-04-2026.html",
+    "fx_2021_2024": "https://www.cbr.ru/currency_base/dynamics/?UniDbQuery.From=01.01.2014&UniDbQuery.Posted=True&UniDbQuery.To=31.12.2024&UniDbQuery.VAL_NM_RQ=R01235&UniDbQuery.mode=1&UniDbQuery.so=1",
+    "fx_2025": "https://www.cbr.ru/currency_base/dynamics/?UniDbQuery.From=01.01.2025&UniDbQuery.Posted=True&UniDbQuery.To=31.12.2025&UniDbQuery.VAL_NM_RQ=R01235&UniDbQuery.mode=1&UniDbQuery.so=1",
+    "bank_2022": "https://www.cbr.ru/about_br/publ/results_work/2022/obespechenie-ustoychivosti-finansovogo-rynka/",
+    "bank_2023": "https://www.cbr.ru/about_br/publ/results_work/2023/obespechenie-ustoychivosti-finansovogo-rynka/",
+    "bank_2024": "https://www.cbr.ru/about_br/publ/results_work/2024/obespechenie-ustoychivosti-finansovogo-rynka/",
+    "bank_2025": "https://www.cbr.ru/press/event/?id=28272",
+    "stability": "https://www.cbr.ru/analytics/finstab/ofs/2q_3q_2026",
+    "stability_2025": "https://www.cbr.ru/about_br/publ/results_work/2025/obespechenie-ustoychivosti-finansovogo-rynka/"
+  },
+  "columns": [
+    "year",
+    "nominal_gdp_trn",
+    "real_growth_pct",
+    "revenue_trn",
+    "spending_trn",
+    "usd_year_end",
+    "bank_net_profit_trn"
+  ],
+  "annual": [
+    [
+      2021,
+      134.7274674,
+      5.9,
+      25.2863776,
+      24.7621004,
+      74.2926,
+      null
+    ],
+    [
+      2022,
+      157.0013938,
+      -1.4,
+      27.8243929,
+      31.1189154,
+      70.3375,
+      0.203
+    ],
+    [
+      2023,
+      174.2657258,
+      4.1,
+      29.1240499,
+      32.3538472,
+      89.6883,
+      3.3
+    ],
+    [
+      2024,
+      202.3204597,
+      4.9,
+      36.708609,
+      40.1805018,
+      101.6797,
+      3.8
+    ],
+    [
+      2025,
+      214.2610235,
+      1,
+      37.2837722,
+      42.9103124,
+      78.2267,
+      3.5
+    ]
+  ],
+  "anchors": {
+    "bank_retained_profit_2025_trn": 1.8,
+    "bank_profit_2026_9m_trn": 3.6,
+    "bank_dividends_2026_9m_trn": 1.3,
+    "bank_capital_ratio_2026_10_01_pct": 13.7,
+    "corporate_bad_loans_2026_10_01_pct": 3.7,
+    "corporate_cost_of_risk_2026_q2_q3_annualized_pct": 1.1,
+    "large_company_net_debt_ebitda_2026_h1": 2.1,
+    "large_company_icr_2026_h1": 2.7,
+    "bond_dfa_defaults_2025_pct": 0.06,
+    "bond_dfa_defaults_2026_ytd_pct": 0.1,
+    "corporate_bad_loans_2025_pct": 4.3
+  }
+}
