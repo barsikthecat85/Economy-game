@@ -198,6 +198,8 @@ def advance(s, cb, fin, *, lab=None):
         maturities=schedule(f); maturity=maturities[0]
         cover=ebitda/12/max(.000001,interest)
         rollover=clamp((.92-.38*stress-.12*max(0,1.5-cover)-.025*max(0,rate-12)-.08*cb.prudential-.25*pressure-.10*max(0,external.finance-.65)+fr.gauss(0,.07))*supply,0,1)
+        if lab is not None and hasattr(lab,'rollover'):
+            rollover=lab.rollover(f,stress,rate,cover,cb.prudential,pressure,external.finance,supply,rollover)
         refinancing=maturity*rollover
         operating_cash=ebitda/12*.7*(1-pressure)*clamp(1-.012*(policy.cit-25)-.004*(policy.vat-22)-(.15*(policy.extraction_multiplier-1) if f.oil_sensitivity>.5 else 0),.25,1.5)
         available=f.cash+operating_cash+refinancing
@@ -212,6 +214,8 @@ def advance(s, cb, fin, *, lab=None):
         future=list(maturities[1:]); future.append(0.)
         future[min(35,len(future)-1)]+=refinancing
         status='active' if missed<1e-10 else ('default' if f.status=='technical' else 'technical')
+        if lab is not None and hasattr(lab,'firm_status'):
+            status=lab.firm_status(f,missed,cover)
         if status=='technical': events.append({'type':'technical_default','firm':f.name,'fictional':True})
         if status=='default':
             defaults+=1; loss=.55*debt; bl=loss*f.bank_share; bank_loss+=bl; bond_loss+=loss*(1-f.bank_share)
@@ -226,6 +230,8 @@ def advance(s, cb, fin, *, lab=None):
     growth=clamp(growth-.25*defaults,-15,12)
     operating_profit=.08-.0015*max(0,rate-10)*s.bank_rwa/12
     rwa=max(1,s.bank_rwa*(1+.001*growth-.002*cb.prudential))
+    if lab is not None and hasattr(lab,'bank_income'):
+        operating_profit=lab.bank_income(s,rate,growth,stress)
     free_liquidity=max(0,s.bank_liquidity*.92-.3*defaults-.3*max(0,stress-s.stress))
     if lab is not None: free_liquidity=lab.free_liquidity(s,defaults,stress)
     collateral=max(0,min(s.debt*.15,s.bank_rwa*.05)*(1- min(.5,max(0,y10-s.yield_10y)*.04)))
@@ -265,7 +271,10 @@ def advance(s, cb, fin, *, lab=None):
     stock=s.stock_index  # replaced by fixed-weight sector closes below
     bond=max(.1,s.bond_index*(1-4*(y10-s.yield_10y)/100+y10/1200))
     new=replace(s,turn=s.turn+1,rate=rate,inflation=inflation,ruonia=ruonia,usd=usd,cny=s.cny*usd/s.usd,gdp_growth=growth,expectations=exp,oil=oil,stress=stress,war=war,sanctions=sanctions,bank_capital=capital,bank_rwa=rwa,bank_liquidity=liquidity,debt=math.fsum(x.principal for x in new_lots),fund=s.fund-draw,cash=s.cash-use_cash+surplus,arrears=arrears,cumulative_deficit=s.cumulative_deficit+deficit,cumulative_credit_loss=s.cumulative_credit_loss+bank_loss,cumulative_bond_loss=s.cumulative_bond_loss+bond_loss,yield_2y=y2,yield_10y=y10,stock_index=stock,bond_index=bond,credit_spread=spread,real_income=s.real_income*(1+clamp((growth-.2*(inflation-4)-.12*policy.pit_shift-.04*(policy.vat-22)+.4*policy.pension_extra)/1200,-.05,.05)),unemployment=clamp(s.unemployment-.035*(growth-1)+.08*defaults,1,25),political_cb=clamp(s.political_cb+.35*(s.inflation-inflation)-.5*defaults-2*resolution,0,100),political_fin=clamp(s.political_fin+.2*growth-3*arrears,0,100),firms=tuple(firms),rate_lag=(*s.rate_lag[1:],rate),bank_resolution=resolution,banks=banks,systemic_crisis=resolution,tax_policy=policy,pending_reform=pending,debt_lots=new_lots,regions=regions,sfr_reserve=sfr_reserve,sfr_arrears=sfr_arrears,tax_base_index=flow['activity'],fiscal_plan_revenue=flow['plan']['revenue'],fiscal_plan_spending=flow['plan']['spending'],external=external,export_receivables=trade_close['receivables'])
-    inst,cb_cap,fin_cap,political_events=political_update(s,new,fiscal,board,bill,rng_for(s,'office'))
+    politics_input=s
+    if lab is not None and hasattr(lab,'accountability'):
+        politics_input=lab.accountability(s,new,board,events)
+    inst,cb_cap,fin_cap,political_events=political_update(politics_input,new,fiscal,board,bill,rng_for(s,'office'))
     new=replace(new,institutions=inst,political_cb=cb_cap,political_fin=fin_cap)
     events.extend(political_events)
     ledger={'revenue':revenue,'spending':spending,'deficit':deficit,'fund_draw':draw,'net_issuance':issued,'cash_used':use_cash,'surplus_to_cash':surplus,'arrears':arrears,'bank_loss':bank_loss,'bond_loss':bond_loss,'events':events,'version':VERSION,'turn':new.turn}
