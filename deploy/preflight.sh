@@ -3,12 +3,14 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 fail(){ echo "STOP: $*" >&2; exit 1; }
 [[ $EUID -eq 0 ]] || fail 'run as root'
-for x in python3 git nginx systemctl ss curl runuser psql pg_dump pg_restore flock; do command -v "$x" >/dev/null || fail "missing $x"; done
+for x in python3 git nginx systemctl ss curl runuser psql pg_dump pg_restore flock useradd sha256sum; do command -v "$x" >/dev/null || fail "missing $x"; done
 python3 -c 'import sys,venv; assert sys.version_info >= (3,12)' || fail 'Python 3.12+ with venv required'
 python3 -m ensurepip --version >/dev/null 2>&1 || fail 'Python ensurepip missing (install python3-venv separately)'
 [[ $(awk '/MemAvailable:/{print $2}' /proc/meminfo) -ge 921600 ]] || fail 'less than 900 MiB available RAM'
 [[ $(df -Pk /opt | awk 'END{print $4}') -ge 3145728 ]] || fail 'less than 3 GiB free disk /opt'
 [[ $(df -Pk /var | awk 'END{print $4}') -ge 3145728 ]] || fail 'less than 3 GiB free disk /var'
+[[ $(stat -fc %T /sys/fs/cgroup) == cgroup2fs ]] || fail 'cgroup v2 required for memory limits'
+[[ -d /etc/nginx/conf.d ]] || fail 'Nginx conf.d missing'
 systemctl is-active --quiet nginx || fail 'Nginx not active'
 nginx -t
 [[ -z $(ss -H -ltn 'sport = :8765') ]] || fail 'port 8765 occupied'
