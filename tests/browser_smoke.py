@@ -2,7 +2,7 @@
 import os, subprocess, sys, time, urllib.request
 from playwright.sync_api import sync_playwright, expect
 
-URL='http://127.0.0.1:8765'
+URL='http://127.0.0.1:8765/economy'
 def ready():
     for _ in range(100):
         try:
@@ -18,7 +18,11 @@ def run():
             context=browser.new_context(viewport={'width':width,'height':height})
             page=context.new_page(); errors=[]
             page.on('pageerror',lambda e: errors.append(str(e)))
-            page.goto(URL)
+            page.goto(URL+'/')
+            page.locator('#auth-form input[name=login]').fill('browser_'+role)
+            page.locator('#auth-form input[name=password]').fill('browser-test-password')
+            page.get_by_role('button',name='Регистрация').click()
+            expect(page.locator('#create-form')).to_be_visible()
             page.locator('#game-name').fill('Кампания '+role)
             page.locator('input[name=role][value='+role+']').check()
             page.get_by_role('button',name='Начать кампанию').click()
@@ -47,6 +51,6 @@ def run():
     print('Browser smoke PASS: desktop 1440, mobile 390, both roles, all sections, actual turn and reload')
 
 if __name__=='__main__':
-    proc=subprocess.Popen([sys.executable,'-m','uvicorn','economy.web:app','--host','127.0.0.1','--port','8765'])
+    proc=subprocess.Popen([sys.executable,'-m','uvicorn','economy.server:factory','--factory','--host','127.0.0.1','--port','8765'])
     try: ready(); run()
     finally: proc.terminate(); proc.wait(timeout=10)

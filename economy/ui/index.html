@@ -5,15 +5,16 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="theme-color" content="#111a24">
 <title>Economy Game — Экономический штаб</title>
-<link rel="stylesheet" href="/assets/style.css">
-<script src="/assets/app.js" defer></script>
+<link rel="stylesheet" href="./assets/style.css">
+<script src="./assets/app.js" defer></script>
 </head>
 <body>
 <header class="top">
-  <a class="brand" href="/" aria-label="Economy Game"><span class="mark">E</span><span>ECONOMY<span class="brand-light"> GAME</span><small>СИМУЛЯТОР ЭКОНОМИЧЕСКОЙ ПОЛИТИКИ</small></span></a>
-  <div class="top-right"><span class="sim-label">СИМУЛЯЦИЯ</span><button id="home-btn" class="secondary" hidden>Мои кампании</button></div>
+  <a class="brand" href="./" aria-label="Economy Game"><span class="mark">E</span><span>ECONOMY<span class="brand-light"> GAME</span><small>СИМУЛЯТОР ЭКОНОМИЧЕСКОЙ ПОЛИТИКИ</small></span></a>
+  <div class="top-right"><span class="sim-label">СИМУЛЯЦИЯ</span><span id="account-label" class="muted"></span><button id="logout-btn" class="secondary" hidden>Выйти</button><button id="home-btn" class="secondary" hidden>Мои кампании</button></div>
 </header>
-<main id="lobby" class="lobby">
+<main id="auth" class="lobby" hidden><div class="eyebrow">ЛИЧНЫЙ КАБИНЕТ</div><h1>Economy Game</h1><section class="panel"><h2>Вход или регистрация</h2><form id="auth-form"><div class="form-grid"><label>Логин<input name="login" required minlength="3" maxlength="32" autocomplete="username" pattern="[A-Za-z0-9_]{3,32}"></label><label>Пароль<input name="password" type="password" minlength="12" maxlength="128" required autocomplete="current-password"></label></div><div class="decision-action"><button class="primary" type="submit" value="login">Войти</button><button class="secondary" type="submit" value="register">Регистрация</button></div></form><p class="note">Пароль не менее 12 символов. Сохраните его: восстановления пароля пока нет.</p></section></main>
+<main id="lobby" class="lobby" hidden>
   <div class="eyebrow">РОССИЯ / 2026 — 2030</div>
   <h1>Экономический штаб</h1>
   <p class="lead">Возглавьте Банк России или Министерство финансов. Управляйте экономикой в условиях ограниченных ресурсов, неопределённости и институциональных решений.</p>
@@ -24,17 +25,17 @@
         <label class="role-card"><input type="radio" name="role" value="cb" checked><strong>Председатель ЦБ</strong><span>Ставка · ликвидность · банки</span></label>
         <label class="role-card"><input type="radio" name="role" value="fin"><strong>Министр финансов</strong><span>Бюджет · налоги · госдолг</span></label>
       </div>
-      <button type="submit" class="primary">Начать кампанию</button></form>
-      <p class="note">Одиночный режим. Вторым ведомством управляет модель. Сессии временные: перезапуск сервера удаляет сохранения.</p>
+      <label>Режим<select name="mode"><option value="solo">Одиночная кампания</option><option value="cooperative">Совместная: ЦБ и Минфин</option><option value="competition">Турнир: отдельные кампании</option></select></label><p></p><button type="submit" class="primary">Начать кампанию</button></form>
+      <p class="note">Кампании сохраняются в аккаунте. В турнире участники получают одинаковые внешние события и одну должность.</p>
     </section>
-    <section class="panel"><div class="eyebrow">ВАШИ СОХРАНЕНИЯ</div><h2>Мои кампании</h2><div id="game-list"></div></section>
+    <section class="panel"><div class="eyebrow">ВАШИ СОХРАНЕНИЯ</div><h2>Мои кампании</h2><div id="game-list"></div><form id="join-form"><label>Код приглашения<input name="invite" minlength="43" maxlength="43" required></label><p></p><button class="secondary" type="submit">Присоединиться</button></form></section>
   </div>
 </main>
 <main id="game" class="game" hidden>
   <aside class="sidebar"><div class="eyebrow">НАВИГАЦИЯ</div><nav id="navigation" aria-label="Разделы игры"></nav><div class="sidebar-note">Будущие события вымышлены. Модель не является прогнозом.</div></aside>
   <section class="workspace">
     <div class="game-head"><div><div id="role-label" class="eyebrow"></div><h1 id="game-title"></h1><p id="period-label" class="muted"></p></div><div class="progress-box"><span id="turn-label"></span><progress id="turn-progress" max="49" value="0"></progress></div></div>
-    <div id="end-banner" class="warning" hidden></div>
+    <div id="multiplayer" class="panel" hidden></div><div id="end-banner" class="warning" hidden></div>
     <div id="kpis" class="kpis"></div>
     <div id="section" class="section"></div>
   </section>

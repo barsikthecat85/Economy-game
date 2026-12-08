@@ -1,4 +1,4 @@
-# Economy Game — Web v0.6.0 / Engine v0.5.0
+# Economy Game — Web v0.7.0 / Engine v0.5.0
 
 
 Экспериментальная российская экономическая стратегия, старт 8 декабря 2026 года. Python 3.12, стандартная библиотека, без платных API. Все будущие события и показатели — игровые, не финансовый прогноз. Отдельный проект, не зависит от Stocks Lab и Bond Lab.
@@ -46,3 +46,7 @@ python -m venv .venv
 ```
 
 Откройте http://127.0.0.1:8765. Один процесс, временное хранение в памяти. Не публиковать как production до GAME-07/08. [Документация](docs/game06.md). Устаревшие описания GAME-01–05 выше сохранены как история разработки. Версия математического ядра не изменена.
+
+## GAME-07 (current)
+
+Постоянные кампании, аккаунты, кооператив и турниры. PostgreSQL required. Production candidate: `economy.server:factory --factory`, path `/economy/`. Set `ECONOMY_DATABASE_URL`, initialize with `python -m economy.init_db`; use secure cookies behind HTTPS. See [GAME-07](docs/game07.md). Earlier launch instructions refer to legacy temporary demo only. VPS deployment GAME-08.
