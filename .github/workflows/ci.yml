@@ -60,6 +60,14 @@ jobs:
         with:
           name: game11-event-market-report
           path: /tmp/game11.json
+      - name: GAME-12 authority and daily settlement smoke
+        run: |
+          python -m economy.research12 --seeds 2 > /tmp/game12.json
+          python -c 'import json; d=json.load(open("/tmp/game12.json")); print("GAME12_REPORT "+json.dumps(d,ensure_ascii=False))'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game12-authority-report
+          path: /tmp/game12.json
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_smoke.py
       - run: python tests/load_smoke.py
