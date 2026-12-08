@@ -1,0 +1,2206 @@
+{
+  "version": "1.0",
+  "origin": "FICTIONAL",
+  "templates": [
+    {
+      "id": "deposit_outflow",
+      "category": "banking",
+      "title": "Отток корпоративных депозитов",
+      "body": "Банк сообщает о необычном движении остатков крупных клиентов.",
+      "channel": "bank",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "deposit_inflow",
+      "category": "banking",
+      "title": "Приток срочных вкладов",
+      "body": "Несколько банков продлевают акции для новых вкладчиков.",
+      "channel": "bank",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "collateral_review",
+      "category": "banking",
+      "title": "Пересмотр залогов",
+      "body": "Кредиторы начали перепроверять оценку коммерческой недвижимости.",
+      "channel": "credit",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "mortgage_reset",
+      "category": "banking",
+      "title": "Пересмотр ипотечных условий",
+      "body": "Банки обновляют условия рефинансирования ипотеки.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "interbank_limit",
+      "category": "banking",
+      "title": "Лимиты межбанковских операций",
+      "body": "Участники рынка пересматривают лимиты на контрагентов.",
+      "channel": "bank",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "capital_plan",
+      "category": "banking",
+      "title": "План пополнения капитала",
+      "body": "Акционеры банка обсуждают дополнительный взнос.",
+      "channel": "bank",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "branch_merge",
+      "category": "banking",
+      "title": "Объединение отделений",
+      "body": "Крупный банк оптимизирует сеть обслуживания.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "corporate_line",
+      "category": "banking",
+      "title": "Кредитная линия экспортёра",
+      "body": "Банк пересматривает лимит крупного промышленного заёмщика.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "reserve_change",
+      "category": "banking",
+      "title": "Пересмотр резервов",
+      "body": "Аудиторы уточняют оценку кредитных потерь.",
+      "channel": "bank",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "liquidity_report",
+      "category": "banking",
+      "title": "Новая сводка ликвидности",
+      "body": "На межбанковском рынке изменилось распределение остатков.",
+      "channel": "bank",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "loan_sale",
+      "category": "banking",
+      "title": "Продажа кредитного портфеля",
+      "body": "Кредитная организация ищет покупателя части портфеля.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "fraud_review",
+      "category": "banking",
+      "title": "Проверка спорных операций",
+      "body": "Банк временно уточняет порядок обработки подозрительных заявок.",
+      "channel": "bank",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "savings_product",
+      "category": "banking",
+      "title": "Новый сберегательный продукт",
+      "body": "Банки начали тестировать долгосрочные вклады.",
+      "channel": "household",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "payment_queue",
+      "category": "banking",
+      "title": "Очередь платежей",
+      "body": "Часть клиентов сообщает о задержках крупных переводов.",
+      "channel": "bank",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "wholesale_funding",
+      "category": "banking",
+      "title": "Оптовое финансирование",
+      "body": "Банк ведёт переговоры о привлечении средств институциональных клиентов.",
+      "channel": "bank",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "audit_opinion",
+      "category": "banking",
+      "title": "Заключение аудитора",
+      "body": "Аудитор завершил проверку промежуточной отчётности кредитора.",
+      "channel": "bank",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "regional_bank",
+      "category": "banking",
+      "title": "Региональный кредитор",
+      "body": "Местный банк пересмотрел план развития кредитования бизнеса.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "capital_dividend",
+      "category": "banking",
+      "title": "Дивиденды банка",
+      "body": "Совет директоров обсуждает соотношение выплат и удержания капитала.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "credit_standard",
+      "category": "banking",
+      "title": "Стандарты выдачи кредитов",
+      "body": "Несколько банков уточняют требования к подтверждению доходов.",
+      "channel": "household",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "deposit_rumor",
+      "category": "banking",
+      "title": "Слух о вкладах",
+      "body": "В социальных сетях обсуждается надёжность одного из кредиторов; подтверждения нет.",
+      "channel": "bank",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "clearing_limit",
+      "category": "banking",
+      "title": "Клиринговые лимиты",
+      "body": "Участники согласуют новые параметры обеспеченности сделок.",
+      "channel": "bank",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "bank_earnings",
+      "category": "banking",
+      "title": "Предварительная прибыль банков",
+      "body": "Банки публикуют предварительные оценки финансового результата.",
+      "channel": "equity",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "debt_collection",
+      "category": "banking",
+      "title": "Переговоры с заёмщиками",
+      "body": "Кредитор предлагает индивидуальные графики погашения.",
+      "channel": "credit",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "funding_cost",
+      "category": "banking",
+      "title": "Цена фондирования",
+      "body": "Банки меняют тарифы на краткосрочные заимствования.",
+      "channel": "bank",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "bank_it",
+      "category": "banking",
+      "title": "Переход банковской системы",
+      "body": "Кредитор переносит обновление расчётного программного обеспечения.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "bond_offer",
+      "category": "companies",
+      "title": "Переговоры по оферте",
+      "body": "Эмитент начал обсуждать условия выкупа облигаций.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "factory_orders",
+      "category": "companies",
+      "title": "Заказы промышленности",
+      "body": "Предприятие сообщает о пересмотре портфеля заказов.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "retail_margin",
+      "category": "companies",
+      "title": "Маржа розничной сети",
+      "body": "Розничная сеть обновляет прогноз закупочных расходов.",
+      "channel": "household",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "developer_sales",
+      "category": "companies",
+      "title": "Продажи жилья",
+      "body": "Девелопер уточнил план новых продаж.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "oil_dividend",
+      "category": "companies",
+      "title": "Дивидендные планы экспортёра",
+      "body": "Совет директоров рассматривает несколько вариантов выплат.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "steel_capacity",
+      "category": "companies",
+      "title": "Загрузка металлургии",
+      "body": "Комбинат корректирует производственный план на квартал.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "airline_lease",
+      "category": "companies",
+      "title": "Лизинг транспорта",
+      "body": "Перевозчик обсуждает новый график лизинговых платежей.",
+      "channel": "credit",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "warehouse",
+      "category": "companies",
+      "title": "Новый складской комплекс",
+      "body": "Компания сообщает о завершении первой очереди склада.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "supplier_terms",
+      "category": "companies",
+      "title": "Условия поставщиков",
+      "body": "Поставщики пересматривают сроки коммерческого кредита.",
+      "channel": "credit",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "ipo_preparation",
+      "category": "companies",
+      "title": "Подготовка к листингу",
+      "body": "Компания назначила консультантов по выходу на биржу.",
+      "channel": "equity",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "buyback",
+      "category": "companies",
+      "title": "Обратный выкуп",
+      "body": "Эмитент рассматривает программу выкупа акций.",
+      "channel": "equity",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "capex_pause",
+      "category": "companies",
+      "title": "Пересмотр инвестпрограммы",
+      "body": "Промышленная группа отложила решение по расширению производства.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "earnings_warning",
+      "category": "companies",
+      "title": "Уточнение прогноза прибыли",
+      "body": "Менеджмент пересматривает бюджет следующего квартала.",
+      "channel": "equity",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "merger_talk",
+      "category": "companies",
+      "title": "Переговоры о слиянии",
+      "body": "Две компании подтвердили предварительные консультации.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "bond_covenant",
+      "category": "companies",
+      "title": "Проверка ковенантов",
+      "body": "Кредиторы запросили дополнительные финансовые расчёты.",
+      "channel": "credit",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "debt_extension",
+      "category": "companies",
+      "title": "Продление задолженности",
+      "body": "Компания предложила кредиторам новый график выплат.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "equipment_sale",
+      "category": "companies",
+      "title": "Продажа непрофильных активов",
+      "body": "Промышленная группа рассматривает заявки покупателей.",
+      "channel": "credit",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "export_margin",
+      "category": "companies",
+      "title": "Маржа экспортного контракта",
+      "body": "Экспортёр пересматривает условия поставки.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "small_business",
+      "category": "companies",
+      "title": "Оборот малых предприятий",
+      "body": "Ассоциация бизнеса отмечает неоднородную динамику заказов.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "construction_delay",
+      "category": "companies",
+      "title": "Срок строительства",
+      "body": "Подрядчик уточняет график ввода объекта.",
+      "channel": "credit",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "corporate_audit",
+      "category": "companies",
+      "title": "Проверка отчётности",
+      "body": "Компания отложила публикацию части пояснений к отчётности.",
+      "channel": "equity",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "new_product",
+      "category": "companies",
+      "title": "Выход нового продукта",
+      "body": "Производитель начал ограниченные коммерческие поставки.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "supplier_switch",
+      "category": "companies",
+      "title": "Новый поставщик",
+      "body": "Компания тестирует альтернативного поставщика сырья.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "shareholder_vote",
+      "category": "companies",
+      "title": "Собрание акционеров",
+      "body": "Акционеры обсуждают изменение структуры управления.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "brand_launch",
+      "category": "companies",
+      "title": "Обновление бренда",
+      "body": "Компания представила новый визуальный стиль торговой марки.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "rail_schedule",
+      "category": "trade",
+      "title": "График грузовых поездов",
+      "body": "Оператор меняет расписание на нескольких направлениях.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "port_queue",
+      "category": "trade",
+      "title": "Очередь в порту",
+      "body": "Терминал сообщает о росте времени обработки контейнеров.",
+      "channel": "fx",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "customs_forms",
+      "category": "trade",
+      "title": "Таможенные документы",
+      "body": "Участники торговли уточняют новые требования к документам.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "freight_rates",
+      "category": "trade",
+      "title": "Тарифы морских перевозок",
+      "body": "Логистические компании корректируют расценки.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "grain_contract",
+      "category": "trade",
+      "title": "Зерновые контракты",
+      "body": "Поставщики обсуждают новые партии на экспорт.",
+      "channel": "fx",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "oil_route",
+      "category": "trade",
+      "title": "Маршрут поставок нефти",
+      "body": "Трейдеры пересматривают сроки доставки сырья.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "import_batch",
+      "category": "trade",
+      "title": "Партия оборудования",
+      "body": "Импортёр сообщил о переносе поставки комплектующих.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "border_capacity",
+      "category": "trade",
+      "title": "Пропускная способность границы",
+      "body": "Стороны согласуют расширение времени работы пункта пропуска.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "currency_invoice",
+      "category": "trade",
+      "title": "Валюта расчёта",
+      "body": "Компании обсуждают альтернативные условия оплаты.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "warehouse_stock",
+      "category": "trade",
+      "title": "Запасы на складах",
+      "body": "Оптовики меняют объёмы страховых запасов.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "shipping_insurance",
+      "category": "trade",
+      "title": "Страхование грузов",
+      "body": "Страховщики уточняют тарифы на отдельных маршрутах.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "trade_fair",
+      "category": "trade",
+      "title": "Торговая выставка",
+      "body": "На выставке объявлены предварительные соглашения.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "container_supply",
+      "category": "trade",
+      "title": "Доступность контейнеров",
+      "body": "Перевозчики сообщают об изменении наличия контейнеров.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "export_receivable",
+      "category": "trade",
+      "title": "Дебиторская задолженность экспортёра",
+      "body": "Торговая компания ожидает уточнения срока оплаты.",
+      "channel": "fx",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "local_distribution",
+      "category": "trade",
+      "title": "Региональная дистрибуция",
+      "body": "Дистрибьютор открыл новый пункт консолидации заказов.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "food_import",
+      "category": "trade",
+      "title": "Импорт продовольствия",
+      "body": "Ритейлеры корректируют график закупки отдельных товаров.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "air_cargo",
+      "category": "trade",
+      "title": "Авиационные грузы",
+      "body": "Перевозчики меняют график грузовых рейсов.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "rail_tariff",
+      "category": "trade",
+      "title": "Железнодорожный тариф",
+      "body": "Грузоотправители обсуждают предложение об изменении тарифа.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "trade_statistics",
+      "category": "trade",
+      "title": "Таможенная статистика",
+      "body": "Предварительная сводка разошлась с ожиданиями участников рынка.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "transit_protocol",
+      "category": "trade",
+      "title": "Транзитный протокол",
+      "body": "Логистические операторы согласуют новый порядок передачи документов.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "cabinet_meeting",
+      "category": "politics",
+      "title": "Заседание правительства",
+      "body": "Ведомства согласуют приоритеты экономической повестки.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "duma_hearing",
+      "category": "politics",
+      "title": "Парламентские слушания",
+      "body": "Комитет пригласил представителей финансовых ведомств.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "budget_debate",
+      "category": "politics",
+      "title": "Бюджетные разногласия",
+      "body": "Депутаты обсуждают альтернативы распределения расходов.",
+      "channel": "policy",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "minister_report",
+      "category": "politics",
+      "title": "Доклад министра",
+      "body": "Правительство запросило уточнение исполнения программы.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "region_election",
+      "category": "politics",
+      "title": "Региональные выборы",
+      "body": "Избирательные комиссии готовят календарь процедур.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "committee_staff",
+      "category": "politics",
+      "title": "Кадровое решение комитета",
+      "body": "В парламентском комитете меняется состав рабочей группы.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "tax_bill",
+      "category": "politics",
+      "title": "Обсуждение налогового законопроекта",
+      "body": "Депутаты направили проект на дополнительные консультации.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "business_roundtable",
+      "category": "politics",
+      "title": "Встреча с бизнесом",
+      "body": "Представители отраслей передали предложения кабинету.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "social_hearing",
+      "category": "politics",
+      "title": "Социальные слушания",
+      "body": "Обсуждаются жалобы на доступность отдельных услуг.",
+      "channel": "household",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "regulatory_review",
+      "category": "politics",
+      "title": "Оценка регулирования",
+      "body": "Ведомство начало пересмотр административных требований.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "coalition_debate",
+      "category": "politics",
+      "title": "Межфракционные консультации",
+      "body": "Парламентские группы обсуждают повестку заседания.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "oversight_request",
+      "category": "politics",
+      "title": "Запрос контрольного органа",
+      "body": "Запрошены пояснения по исполнению государственного контракта.",
+      "channel": "policy",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "regional_negotiation",
+      "category": "politics",
+      "title": "Совещание с регионами",
+      "body": "Губернаторы представили заявки на трансферты.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "investment_council",
+      "category": "politics",
+      "title": "Инвестиционный совет",
+      "body": "На совете рассматривают проекты упрощения размещений.",
+      "channel": "equity",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "public_consultation",
+      "category": "politics",
+      "title": "Общественные консультации",
+      "body": "Опубликованы вопросы для обсуждения проекта документа.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "government_program",
+      "category": "politics",
+      "title": "Паспорт госпрограммы",
+      "body": "Кабинет уточняет показатели эффективности программы.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "pension_debate",
+      "category": "politics",
+      "title": "Пенсионная повестка",
+      "body": "Комитет обсуждает варианты индексации выплат.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "competition_rules",
+      "category": "politics",
+      "title": "Правила конкуренции",
+      "body": "Ведомство предложило уточнить требования к участникам рынка.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "official_denial",
+      "category": "politics",
+      "title": "Опровержение заявления",
+      "body": "Пресс-служба уточнила формулировку предыдущего сообщения.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "legislative_calendar",
+      "category": "politics",
+      "title": "График парламента",
+      "body": "Перенесено рассмотрение одного из законопроектов.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "negotiation_round",
+      "category": "geopolitics",
+      "title": "Новый раунд переговоров",
+      "body": "Посредник подтвердил подготовку встречи сторон; повестка не раскрыта.",
+      "channel": "geo",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "negotiation_delay",
+      "category": "geopolitics",
+      "title": "Перенос консультаций",
+      "body": "Дипломаты сообщили о переносе встречи без новой даты.",
+      "channel": "geo",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "ceasefire_discussion",
+      "category": "geopolitics",
+      "title": "Обсуждение прекращения огня",
+      "body": "Участники консультаций обменялись предварительными условиями.",
+      "channel": "geo",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "ceasefire_uncertainty",
+      "category": "geopolitics",
+      "title": "Разногласия по договорённостям",
+      "body": "Стороны расходятся в оценках выполнения предварительного соглашения.",
+      "channel": "geo",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "monitoring_mission",
+      "category": "geopolitics",
+      "title": "Международное наблюдение",
+      "body": "Обсуждается формат гражданского мониторинга договорённостей.",
+      "channel": "geo",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "humanitarian_agreement",
+      "category": "geopolitics",
+      "title": "Гуманитарные консультации",
+      "body": "Представители сторон подтвердили контакт по гуманитарной повестке.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "strategic_assessment",
+      "category": "geopolitics",
+      "title": "Изменение стратегической оценки",
+      "body": "Наблюдатели пересматривают общую оценку устойчивости конфликта.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "escalation_concern",
+      "category": "geopolitics",
+      "title": "Рост дипломатической напряжённости",
+      "body": "Дипломаты предупреждают о риске ухудшения отношений.",
+      "channel": "geo",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "mediation_offer",
+      "category": "geopolitics",
+      "title": "Предложение посредника",
+      "body": "Третья страна предложила площадку для консультаций.",
+      "channel": "geo",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "agreement_review",
+      "category": "geopolitics",
+      "title": "Проверка выполнения соглашения",
+      "body": "Стороны обсуждают порядок подтверждения обязательств.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "sanctions_review",
+      "category": "geopolitics",
+      "title": "Пересмотр ограничений",
+      "body": "Зарубежное ведомство изучает действующие торговые меры.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "sanctions_expand",
+      "category": "geopolitics",
+      "title": "Дополнительные ограничения",
+      "body": "Объявлено обсуждение расширения финансовых ограничений.",
+      "channel": "geo",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "sanctions_exception",
+      "category": "geopolitics",
+      "title": "Исключение из ограничений",
+      "body": "Рассматривается временное исключение для отдельных гражданских поставок.",
+      "channel": "geo",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "sanctions_expiry",
+      "category": "geopolitics",
+      "title": "Срок действия мер",
+      "body": "Зарубежные власти уточняют порядок продления действующих мер.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "payment_channel",
+      "category": "geopolitics",
+      "title": "Международные расчёты",
+      "body": "Банки нескольких стран обсуждают условия проведения платежей.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "energy_dialogue",
+      "category": "geopolitics",
+      "title": "Энергетический диалог",
+      "body": "Группа стран обсуждает надёжность поставок энергоресурсов.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "oil_quota",
+      "category": "geopolitics",
+      "title": "Квоты нефтедобычи",
+      "body": "Производители нефти рассматривают изменение планов добычи.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "gas_contract",
+      "category": "geopolitics",
+      "title": "Международный газовый контракт",
+      "body": "Стороны уточняют долгосрочные обязательства по поставкам.",
+      "channel": "fx",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "shipping_risk",
+      "category": "geopolitics",
+      "title": "Риск международного судоходства",
+      "body": "Страховщики пересматривают оценки риска на торговых маршрутах.",
+      "channel": "geo",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "trade_tariff",
+      "category": "geopolitics",
+      "title": "Зарубежные импортные тарифы",
+      "body": "Торговые партнёры обсуждают изменение тарифных ставок.",
+      "channel": "geo",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "trade_framework",
+      "category": "geopolitics",
+      "title": "Рамочное торговое соглашение",
+      "body": "Две страны объявили о предварительном торговом протоколе.",
+      "channel": "geo",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "export_controls",
+      "category": "geopolitics",
+      "title": "Контроль экспорта технологий",
+      "body": "Зарубежные власти уточняют перечень ограничений на оборудование.",
+      "channel": "geo",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "technology_waiver",
+      "category": "geopolitics",
+      "title": "Лицензирование оборудования",
+      "body": "Обсуждается порядок выдачи отдельных экспортных разрешений.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "foreign_election",
+      "category": "geopolitics",
+      "title": "Выборы в зарубежной стране",
+      "body": "Опубликованы предварительные оценки возможного состава правительства.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "foreign_coalition",
+      "category": "geopolitics",
+      "title": "Коалиционные переговоры за рубежом",
+      "body": "Партии обсуждают формирование нового кабинета.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "foreign_rate",
+      "category": "geopolitics",
+      "title": "Решение иностранного центробанка",
+      "body": "Мировые рынки оценивают неожиданный тон заявления регулятора.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "foreign_inflation",
+      "category": "geopolitics",
+      "title": "Инфляция за рубежом",
+      "body": "Новые данные изменили ожидания участников глобального рынка.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "global_recession",
+      "category": "geopolitics",
+      "title": "Мировой экономический прогноз",
+      "body": "Международные аналитики понизили прогноз глобального спроса.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "commodity_demand",
+      "category": "geopolitics",
+      "title": "Спрос на сырьё",
+      "body": "Крупные зарубежные покупатели пересматривают закупочные планы.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "foreign_investment",
+      "category": "geopolitics",
+      "title": "Международный инвестпроект",
+      "body": "Консорциум обсуждает условия участия в инфраструктурном проекте.",
+      "channel": "equity",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "capital_controls",
+      "category": "geopolitics",
+      "title": "Правила трансграничного капитала",
+      "body": "Зарубежный регулятор предложил уточнить правила переводов.",
+      "channel": "fx",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "multilateral_summit",
+      "category": "geopolitics",
+      "title": "Многосторонний саммит",
+      "body": "Участники согласуют проект итогового заявления.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "diplomatic_visit",
+      "category": "geopolitics",
+      "title": "Дипломатический визит",
+      "body": "Анонсирована встреча представителей нескольких государств.",
+      "channel": "geo",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "ambassador_consult",
+      "category": "geopolitics",
+      "title": "Консультации дипломатов",
+      "body": "Посольства уточняют формат дальнейшего диалога.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "international_court",
+      "category": "geopolitics",
+      "title": "Международное разбирательство",
+      "body": "Юристы ожидают решения о дальнейшей процедуре спора.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "foreign_budget",
+      "category": "geopolitics",
+      "title": "Бюджет зарубежного государства",
+      "body": "Инвесторы анализируют изменения планов государственных займов.",
+      "channel": "fx",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "global_fund",
+      "category": "geopolitics",
+      "title": "Ребалансировка глобальных фондов",
+      "body": "Управляющие пересматривают страновые лимиты.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "energy_transition",
+      "category": "geopolitics",
+      "title": "Энергетическая политика партнёров",
+      "body": "Группа стран уточняет сроки перехода к новым стандартам.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "border_dialogue",
+      "category": "geopolitics",
+      "title": "Консультации о приграничной торговле",
+      "body": "Ведомства обсуждают восстановление отдельных торговых процедур.",
+      "channel": "geo",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "diplomatic_rumor",
+      "category": "geopolitics",
+      "title": "Неподтверждённое дипломатическое сообщение",
+      "body": "В СМИ обсуждаются возможные изменения переговорной позиции.",
+      "channel": "geo",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "wage_survey",
+      "category": "households",
+      "title": "Опрос работодателей",
+      "body": "Компании уточняют планы повышения заработных плат.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "pension_basket",
+      "category": "households",
+      "title": "Потребительская корзина пенсионеров",
+      "body": "Опрос показывает изменение структуры покупок пожилых людей.",
+      "channel": "household",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "job_openings",
+      "category": "households",
+      "title": "Вакансии",
+      "body": "Службы занятости сообщают о неодинаковой динамике вакансий.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "household_saving",
+      "category": "households",
+      "title": "Планы сбережений",
+      "body": "Домохозяйства пересматривают долю дохода, направляемую на сбережения.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "mortgage_demand",
+      "category": "households",
+      "title": "Спрос на ипотеку",
+      "body": "Банки фиксируют изменение числа заявок на жилищные кредиты.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "food_prices",
+      "category": "households",
+      "title": "Цены продовольствия",
+      "body": "Торговые сети отмечают сезонные изменения отдельных цен.",
+      "channel": "household",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "consumer_confidence",
+      "category": "households",
+      "title": "Потребительский опрос",
+      "body": "Оценки будущих крупных покупок разошлись с текущими продажами.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "labor_shortage",
+      "category": "households",
+      "title": "Дефицит кадров",
+      "body": "Работодатели сообщают о трудностях закрытия отдельных вакансий.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "training_program",
+      "category": "households",
+      "title": "Переобучение работников",
+      "body": "В нескольких регионах начались новые образовательные программы.",
+      "channel": "household",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "rent_market",
+      "category": "households",
+      "title": "Аренда жилья",
+      "body": "Агентства отмечают изменение спроса на арендное жильё.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "consumer_debt",
+      "category": "households",
+      "title": "Платежи по кредитам",
+      "body": "Банки уточняют статистику просроченных потребительских платежей.",
+      "channel": "credit",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "household_investment",
+      "category": "households",
+      "title": "Интерес к инвестициям",
+      "body": "Брокеры отмечают изменение числа активных клиентов.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "benefit_processing",
+      "category": "households",
+      "title": "Оформление пособий",
+      "body": "Социальные службы обновляют порядок приёма заявлений.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "holiday_purchases",
+      "category": "households",
+      "title": "Сезонные покупки",
+      "body": "Розница пересматривает прогноз праздничных продаж.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "community_event",
+      "category": "households",
+      "title": "Городская ярмарка",
+      "body": "Муниципалитет объявил программу местной ярмарки.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "tax_receipts",
+      "category": "budget",
+      "title": "Поступления налогов",
+      "body": "Казначейство уточняет предварительные данные о поступлениях.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "region_transfer",
+      "category": "budget",
+      "title": "Запрос региональных средств",
+      "body": "Региональные власти направили дополнительные обоснования расходов.",
+      "channel": "policy",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "road_project",
+      "category": "budget",
+      "title": "Дорожный проект",
+      "body": "Заказчик рассматривает уточнение сметы строительства.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "budget_cash",
+      "category": "budget",
+      "title": "Остатки казначейства",
+      "body": "Ведомство сверяет прогноз денежных остатков.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "social_outlays",
+      "category": "budget",
+      "title": "Социальные выплаты",
+      "body": "Ответственные ведомства уточняют график финансирования.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "municipal_bonds",
+      "category": "budget",
+      "title": "Муниципальный заём",
+      "body": "Регион изучает условия нового размещения облигаций.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "procurement_savings",
+      "category": "budget",
+      "title": "Экономия закупок",
+      "body": "Заказчик сообщил о предварительной экономии по конкурсам.",
+      "channel": "policy",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "subsidy_review",
+      "category": "budget",
+      "title": "Пересмотр субсидий",
+      "body": "Ведомства оценивают эффективность поддержки предприятий.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "fund_report",
+      "category": "budget",
+      "title": "Отчёт о резервах",
+      "body": "Опубликовано уточнение структуры государственных резервов.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "public_debt_plan",
+      "category": "budget",
+      "title": "План заимствований",
+      "body": "Минфин обсуждает корректировку распределения сроков выпусков.",
+      "channel": "yield",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "investment_budget",
+      "category": "budget",
+      "title": "Капитальные расходы",
+      "body": "Кабинет пересматривает очередность инвестиционных проектов.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "tax_refund",
+      "category": "budget",
+      "title": "Возвраты налогов",
+      "body": "Компании уточняют ожидаемые сроки возврата переплат.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "regional_revenue",
+      "category": "budget",
+      "title": "Региональные доходы",
+      "body": "Регион представил уточнённый прогноз доходной базы.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "budget_audit",
+      "category": "budget",
+      "title": "Бюджетная проверка",
+      "body": "Контрольный орган запросил документы о расходовании средств.",
+      "channel": "policy",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "budget_statistics",
+      "category": "budget",
+      "title": "Обновление формы отчёта",
+      "body": "Казначейство меняет формат одной из статистических таблиц.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "industrial_robot",
+      "category": "technology",
+      "title": "Промышленная автоматизация",
+      "body": "Завод тестирует роботизированную производственную линию.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "chip_supply",
+      "category": "technology",
+      "title": "Поставка электронных компонентов",
+      "body": "Производители обсуждают альтернативные партии микросхем.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "data_center",
+      "category": "technology",
+      "title": "Центр обработки данных",
+      "body": "Оператор уточняет сроки ввода вычислительной площадки.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "machine_tool",
+      "category": "technology",
+      "title": "Станкостроение",
+      "body": "Предприятие начало опытные испытания оборудования.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "software_rollout",
+      "category": "technology",
+      "title": "Обновление корпоративного ПО",
+      "body": "Группа компаний пересматривает график перехода на новую систему.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "energy_efficiency",
+      "category": "technology",
+      "title": "Энергоэффективность",
+      "body": "Производитель представил результаты пилотной модернизации.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "battery_trial",
+      "category": "technology",
+      "title": "Испытания аккумуляторов",
+      "body": "Исследователи завершили очередной этап лабораторных испытаний.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "medical_device",
+      "category": "technology",
+      "title": "Медицинское оборудование",
+      "body": "Разработчик готовит документы для допуска нового изделия.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "telecom_capacity",
+      "category": "technology",
+      "title": "Пропускная способность сети",
+      "body": "Оператор меняет план расширения связи.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "research_patent",
+      "category": "technology",
+      "title": "Патентная заявка",
+      "body": "Научная группа сообщила о подаче заявки на изобретение.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "cloud_cost",
+      "category": "technology",
+      "title": "Облачные услуги",
+      "body": "Поставщики уточняют стоимость вычислительных ресурсов.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "agritech",
+      "category": "technology",
+      "title": "Аграрная технология",
+      "body": "Хозяйства тестируют новую систему наблюдения за посевами.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "cyber_audit",
+      "category": "technology",
+      "title": "Аудит ИТ-систем",
+      "body": "Компания заказала дополнительную проверку устойчивости сервисов.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "material_test",
+      "category": "technology",
+      "title": "Новый материал",
+      "body": "Лаборатория представила предварительный отчёт об испытаниях.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "engineering_course",
+      "category": "technology",
+      "title": "Инженерная подготовка",
+      "body": "Вуз объявил набор на совместную программу с промышленностью.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "frost",
+      "category": "nature",
+      "title": "Сильные морозы",
+      "body": "Регионы уточняют прогноз нагрузки на коммунальные системы.",
+      "channel": "household",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "flood",
+      "category": "nature",
+      "title": "Паводковая обстановка",
+      "body": "Местные службы оценивают возможные ограничения транспорта.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "drought",
+      "category": "nature",
+      "title": "Состояние посевов",
+      "body": "Аграрии пересматривают оценки урожайности из-за погоды.",
+      "channel": "household",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "storm",
+      "category": "nature",
+      "title": "Штормовое предупреждение",
+      "body": "Перевозчики временно корректируют планы отправлений.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "harvest",
+      "category": "nature",
+      "title": "Уточнение урожая",
+      "body": "Производители обновляют прогноз сбора сельхозпродукции.",
+      "channel": "household",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "river_level",
+      "category": "nature",
+      "title": "Уровень воды",
+      "body": "Операторы речных перевозок пересматривают загрузку судов.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "heat",
+      "category": "nature",
+      "title": "Жаркая погода",
+      "body": "Энергокомпании уточняют прогноз пикового потребления.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "environment_review",
+      "category": "nature",
+      "title": "Экологическая проверка",
+      "body": "Ведомство изучает результаты мониторинга одного района.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "wildfire_risk",
+      "category": "nature",
+      "title": "Пожароопасный сезон",
+      "body": "Региональные службы обсуждают меры гражданской защиты.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "weather_revision",
+      "category": "nature",
+      "title": "Уточнение прогноза погоды",
+      "body": "Метеорологи обновили сезонную оценку осадков.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "creditor_hearing",
+      "category": "legal",
+      "title": "Заседание по спору кредиторов",
+      "body": "Суд уточнил график рассмотрения требований.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "competition_case",
+      "category": "legal",
+      "title": "Антимонопольное дело",
+      "body": "Ведомство запросило объяснения участников рынка.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "tax_dispute",
+      "category": "legal",
+      "title": "Налоговый спор",
+      "body": "Предприятие обжалует решение контрольного органа.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "contract_ruling",
+      "category": "legal",
+      "title": "Коммерческое решение суда",
+      "body": "Стороны ожидают публикации мотивировочной части.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "bankruptcy_petition",
+      "category": "legal",
+      "title": "Заявление о несостоятельности",
+      "body": "В реестр поступило заявление по коммерческому спору.",
+      "channel": "credit",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "licensing_review",
+      "category": "legal",
+      "title": "Лицензионная процедура",
+      "body": "Регулятор запросил документы у финансового посредника.",
+      "channel": "bank",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "shareholder_case",
+      "category": "legal",
+      "title": "Корпоративный спор",
+      "body": "Акционеры обсуждают порядок урегулирования разногласий.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "consumer_claim",
+      "category": "legal",
+      "title": "Коллективные претензии",
+      "body": "Юристы рассматривают обращения клиентов по договорным условиям.",
+      "channel": "household",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "arbitration_delay",
+      "category": "legal",
+      "title": "Перенос арбитража",
+      "body": "Суд назначил новую дату процессуального заседания.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "disclosure_rule",
+      "category": "legal",
+      "title": "Правила раскрытия",
+      "body": "Опубликован проект уточнений к форме отчётности эмитентов.",
+      "channel": "equity",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "unverified_merger",
+      "category": "information",
+      "title": "Слух об объединении",
+      "body": "В деловой прессе обсуждается сделка; компании её не подтвердили.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "rumored_rate",
+      "category": "information",
+      "title": "Рыночные ожидания ставки",
+      "body": "Аналитики расходятся в оценке будущего решения совета директоров.",
+      "channel": "yield",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "leaked_forecast",
+      "category": "information",
+      "title": "Неофициальный прогноз",
+      "body": "В СМИ появились цифры из неподтверждённого проекта прогноза.",
+      "channel": "policy",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "survey_revision",
+      "category": "information",
+      "title": "Пересмотр опроса",
+      "body": "Исследовательская служба уточнила методику расчёта индекса.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "false_alert",
+      "category": "information",
+      "title": "Ошибочное уведомление",
+      "body": "Участники сообщают о противоречивых уведомлениях торговой системы.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "press_interview",
+      "category": "information",
+      "title": "Интервью управляющего",
+      "body": "Инвестор изложил личную оценку рыночных перспектив.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "rating_watch",
+      "category": "information",
+      "title": "Обсуждение рейтинга",
+      "body": "Аналитики оценивают возможный пересмотр кредитного мнения.",
+      "channel": "credit",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "social_media",
+      "category": "information",
+      "title": "Дискуссия в соцсетях",
+      "body": "Пользователи обсуждают противоречивые сведения о ценах.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "data_correction",
+      "category": "information",
+      "title": "Исправление статистики",
+      "body": "Статистическое ведомство уточняет опубликованную таблицу.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "expert_split",
+      "category": "information",
+      "title": "Разногласия экспертов",
+      "body": "Две аналитические группы опубликовали разные прогнозы спроса.",
+      "channel": "industry",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "market_positioning",
+      "category": "information",
+      "title": "Позиции инвесторов",
+      "body": "Обзор рынка указывает на неодинаковое распределение рисков.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "broker_report",
+      "category": "information",
+      "title": "Отчёт брокера",
+      "body": "Управляющие обсуждают новые оценки относительной стоимости активов.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "denied_default",
+      "category": "information",
+      "title": "Опровержение слуха о неплатеже",
+      "body": "Компания заявила, что сведения о задержке требуют уточнения.",
+      "channel": "credit",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "news_agency_update",
+      "category": "information",
+      "title": "Уточнение новостного сообщения",
+      "body": "Агентство изменило формулировку прежней заметки.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "analyst_conference",
+      "category": "information",
+      "title": "Аналитическая конференция",
+      "body": "Эксперты обсудили перспективы нескольких отраслей.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "settlement_delay",
+      "category": "infrastructure",
+      "title": "Задержка сверки платежей",
+      "body": "Участники расчётов уточняют статус отдельных поручений.",
+      "channel": "bank",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "exchange_maintenance",
+      "category": "infrastructure",
+      "title": "Технические работы биржи",
+      "body": "Оператор объявил о плановом обслуживании системы.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "clearing_update",
+      "category": "infrastructure",
+      "title": "Обновление клиринга",
+      "body": "Расчётная организация тестирует новый формат сообщений.",
+      "channel": "bank",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "power_capacity",
+      "category": "infrastructure",
+      "title": "Энергетическая инфраструктура",
+      "body": "Оператор уточняет сроки ввода резервной мощности.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "telecom_outage",
+      "category": "infrastructure",
+      "title": "Перебои связи",
+      "body": "Компании сообщают о временных затруднениях передачи данных.",
+      "channel": "industry",
+      "bias": -1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "water_network",
+      "category": "infrastructure",
+      "title": "Коммунальная сеть",
+      "body": "Регион пересматривает программу ремонта объектов.",
+      "channel": "household",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "payment_standard",
+      "category": "infrastructure",
+      "title": "Новый стандарт платежей",
+      "body": "Банки согласуют сроки перехода на обновлённый протокол.",
+      "channel": "bank",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "market_gateway",
+      "category": "infrastructure",
+      "title": "Торговый шлюз",
+      "body": "Брокеры проверяют стабильность обновлённого подключения.",
+      "channel": "equity",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "logistics_hub",
+      "category": "infrastructure",
+      "title": "Логистический узел",
+      "body": "Оператор объявил о запуске испытательной эксплуатации.",
+      "channel": "industry",
+      "bias": 1,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    },
+    {
+      "id": "registry_update",
+      "category": "infrastructure",
+      "title": "Обновление реестра",
+      "body": "Депозитарий меняет форму служебного уведомления.",
+      "channel": "none",
+      "bias": 0,
+      "origin": "FICTIONAL",
+      "cooldown_days": 28
+    }
+  ]
+}
