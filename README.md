@@ -54,3 +54,7 @@ python -m venv .venv
 ## GAME-08 (deployment candidate)
 
 Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` then `bash deploy/install.sh --apply`. See [GAME-08 deployment](docs/game08.md). Independent database, one worker, systemd memory cap, nginx prefix, scoped rollback and daily backups. CI measurements are not production measurements. No deployment occurs via CI.
+
+## GAME-09 research (offline only)
+
+`python -m economy.research --seeds 20` runs the historical CPI diagnostic and paired scenario stress tests. See [GAME-09 audit](docs/game09.md). The web game remains engine 0.5.0; research candidate 0.6.0 is not enabled for players or existing saves.
