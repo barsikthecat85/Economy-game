@@ -12,7 +12,7 @@ class MacroLabTests(unittest.TestCase):
         self.assertEqual(rows[0],('2017-01',10,5))
         self.assertEqual(rows[-1],('2026-10',14,6.87))
         r=report()
-        self.assertEqual(r['fit']['fitted']['n'] if 'fitted' in r['fit'] else r['train']['fitted']['n'],78)
+        self.assertEqual(r['train']['fitted']['n'],78)
         self.assertEqual(r['holdout']['fitted']['n'],22)
         self.assertEqual((r['fit']['alpha'],r['fit']['beta']),(.06,.07))
         self.assertFalse(r['beats_persistence_holdout'])
