@@ -1,0 +1,29 @@
+{
+  "as_of": "2026-12-08",
+  "observations": {
+    "period": "2026-01/09",
+    "vintage": "2026-11-16",
+    "origin": "CBR_PRELIMINARY",
+    "units": "USD billion",
+    "goods_exports": 355.2,
+    "goods_imports": 251.7,
+    "goods_balance": 103.5,
+    "services_balance": -37.8,
+    "income_balance": -25,
+    "current_account": 40.8,
+    "source": "https://www.cbr.ru/statistics/macro_itm/external_sector/pb/bop-eval/"
+  },
+  "assumptions": {
+    "commodity_share": 0.6,
+    "partners": {
+      "asia": 0.65,
+      "europe": 0.15,
+      "other": 0.2
+    }
+  },
+  "sources": {
+    "constitution": "https://minjust.gov.ru/ru/documents/8011/",
+    "board": "https://www.consultant.ru/document/cons_doc_LAW_37570/971643bb3864eb467cefc42c48d95eddd6425302/",
+    "sanctions": "https://www.consilium.europa.eu/en/press/press-releases/2026/06/25/russia-s-war-of-aggression-against-ukraine-council-extends-economic-sanctions-for-another-year/"
+  }
+}
