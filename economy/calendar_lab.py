@@ -215,10 +215,14 @@ class CalendarSession:
         while d<end:
             self._process_day(d)
             d+=DAY
+            if self._interrupt_day(d-DAY):
+                end=d;break
         self.day=end
         if end.day==1 and end!=begin:
             self._close_month()
         return self.view()
+
+    def _interrupt_day(self,d):return False
 
     def _process_day(self,d):
         x=self._incident(d);self.news.append(public_incident(x));self.latent.append(x)

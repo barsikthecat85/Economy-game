@@ -40,3 +40,6 @@ Acceptance: new social/market mechanisms need paired scenarios demonstrating het
 
 ### Contextual guidance (GAME-15, early UI patch)
 Every non-obvious KPI, chart series, table heading and decision must have a compact information icon with a definition, units, interpretation, likely effects, tradeoffs and authority constraints. Tap, keyboard activation, Escape, close and focus restoration; no hover-only help. Do not expose hidden event outcomes or present model coefficients as guarantees. Existing UI receives an explicit glossary for key labels and all current decisions; new event, investor and authority interfaces must extend it. Browser regression verifies both roles, unchanged input/turn and mobile width. No deployment until separately authorized.
+
+### GAME-12.1 FX and severe external crisis
+Separate discretionary CB interventions and fiscal-agent currency operations; reserve constraints, accounting and limited FX impact, no arbitrary exchange-rate peg. Full fiscal-rule mirroring and reserve revaluation remain open. Rare abstract severe conflict episode with hidden duration, calendar interruption and market/macro effects; game hazard not a real-world probability. See docs/game12_fx.md. All new fields and actions have context icons.

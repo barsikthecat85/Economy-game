@@ -78,9 +78,9 @@ class Order:
     amount:float=0.
     target:str|None=None
 
-def validate_order(o,bank_names,firm_names):
-    if type(o) is not Order or o.kind not in TOOLS:raise ValueError('unknown order')
-    t=TOOLS[o.kind]
+def validate_order(o,bank_names,firm_names,tools=TOOLS):
+    if type(o) is not Order or o.kind not in tools:raise ValueError('unknown order')
+    t=tools[o.kind]
     if o.role!=t.role:raise ValueError('unauthorized role')
     if isinstance(o.amount,bool) or not isinstance(o.amount,(int,float)) or not isfinite(o.amount) or not t.low<=o.amount<=t.high:raise ValueError('invalid amount')
     if t.target=='none' and o.target is not None:raise ValueError('unexpected target')
