@@ -201,7 +201,7 @@ class CalendarSession:
         if self.meeting() or cb.emergency:
             proposal=cb.rate if cb.rate is not None else (npc(self.state,'cb').rate if self.state.institutions.cb_departed else self.announced_rate)
             old=replace(self.state,rate=self.announced_rate)
-            self.announced_rate,record=board_vote(old,proposal,rng(self.state.seed,begin,'meeting'))
+            self.announced_rate,record=self._vote_at_meeting(old,proposal,rng(self.state.seed,begin,'meeting'))
             record.update(held=True,date=begin.isoformat(),emergency=cb.emergency,
                           schedule=self.meeting() or 'SIMULATED_EMERGENCY')
             self.board_record=record;self.board_history.append(dict(record))
@@ -221,6 +221,8 @@ class CalendarSession:
         if end.day==1 and end!=begin:
             self._close_month()
         return self.view()
+
+    def _vote_at_meeting(self,s,proposal,random):return board_vote(s,proposal,random)
 
     def _interrupt_day(self,d):return False
 
