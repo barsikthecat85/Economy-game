@@ -56,12 +56,12 @@ db_acl_check(){
         [[ -n "$db" ]] || continue
         count=$(db_admin -d "$db" -c "SELECT
           (SELECT count(*) FROM pg_class c JOIN pg_namespace n ON n.oid=c.relnamespace
-           WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname<>'information_schema'
+           WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema'
            AND CASE WHEN c.relkind='S' THEN has_sequence_privilege('economy_game',c.oid,'USAGE,SELECT,UPDATE')
                     WHEN c.relkind IN ('r','p','v','m','f') THEN has_table_privilege('economy_game',c.oid,'SELECT,INSERT,UPDATE,DELETE,TRUNCATE,REFERENCES,TRIGGER') OR has_any_column_privilege('economy_game',c.oid,'SELECT,INSERT,UPDATE,REFERENCES')
                     ELSE false END)
-          +(SELECT count(*) FROM pg_namespace n WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname<>'information_schema' AND has_schema_privilege('economy_game',n.oid,'CREATE'))
-          +(SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname NOT LIKE 'pg_%' AND n.nspname<>'information_schema' AND p.prosecdef AND has_function_privilege('economy_game',p.oid,'EXECUTE'))") || return 1
+          +(SELECT count(*) FROM pg_namespace n WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND has_schema_privilege('economy_game',n.oid,'CREATE'))
+          +(SELECT count(*) FROM pg_proc p JOIN pg_namespace n ON n.oid=p.pronamespace WHERE n.nspname !~ '^pg_' AND n.nspname<>'information_schema' AND p.prosecdef AND has_function_privilege('economy_game',p.oid,'EXECUTE'))") || return 1
         [[ "$count" == 0 ]] || { echo 'STOP: shared database grants unsafe effective privileges; no ACL changes made' >&2; return 1; }
     done <<<"$dbs"
     echo 'DB ACL PASS: no detected application-table/sequence/create/definer privileges in other connectable databases'
