@@ -55,9 +55,8 @@ class Agents:
         self.journal.extend(result)
         return result
     def fiscal(self,s,fin,random):
-        from .institutions import fiscal_approval
-        approved,report=fiscal_approval(s,fin,random)
-        if not report['required']:return approved,report
+        required=any((fin.spending_adjustment,fin.social_delta,fin.region_transfer,fin.defense_delta,fin.recap_budget,fin.fund_draw,fin.vat_delta,fin.tax_adjustment,fin.cit_delta,fin.pit_delta,fin.extraction_delta,fin.pension_delta))
+        if not required:return True,{'origin':'SIMULATED','required':False,'stages':[],'approved':True}
         # Existing statutory sequence, no extra veto layer and no overriding
         # rejected votes. Recalculate each stage once using actor objectives.
         net=fin.spending_adjustment+fin.social_delta+fin.region_transfer+fin.defense_delta+fin.recap_budget
