@@ -75,7 +75,9 @@ class EventSession(CalendarSession):
         self.risk_shift=clamp(self.risk_shift+.003*signal,-.06,.06)
         for i,k in enumerate(SECTORS):
             if k in SECTOR_CHANNELS[channel]:self.sector_news[i]=clamp(self.sector_news[i]+.002*signal,-.04,.04)
-        if channel in ('fx','geo'):self.fx_shock=clamp(self.fx_shock-.0015*signal,-.03,.03)
+        if channel in ('fx','geo'):
+            self.fx_shock=clamp(self.fx_shock-.0015*signal,-.03,.03)
+            self.quote*=exp(clamp(-.0015*signal,-.01,.01))
         if channel in ('bank','credit','geo','policy'):self.stress_shock=clamp(self.stress_shock-.002*signal,-.03,.03)
         # Indicative quotes respond to information when it arrives, never to
         # unreleased outcomes. These are not accounting prices or actual trades.
@@ -99,6 +101,7 @@ class EventSession(CalendarSession):
             else:pending.append(e)
         self.latent=pending
         self.society.daily_decay()
+        self.society.reallocate(replace(self.state,rate=self.announced_rate,yield_10y=self.yield_quote))
         self.daily_rate_sum+=self.announced_rate;self.days_in_month+=1
         if d.weekday()<5:
             r=rng(self.state.seed,d,'event11:quotes')
