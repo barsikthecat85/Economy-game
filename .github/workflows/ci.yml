@@ -36,3 +36,6 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_smoke.py
       - run: python tests/load_smoke.py
+      - run: bash tests/backup_restore_smoke.sh
+        env:
+          ECONOMY_CI_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
