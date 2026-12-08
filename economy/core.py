@@ -153,7 +153,7 @@ def advance(s, cb, fin, *, lab=None):
     war_delta=war-s.war
     rate,board=(lab.rate_vote(s,cb.rate,rng_for(s,'board')) if lab is not None and hasattr(lab,'rate_vote') else board_vote(s,cb.rate,rng_for(s,'board')))
     if rate!=cb.rate: events.append({'type':'board_reject'})
-    approved,bill=fiscal_approval(s,fin,rng_for(s,'fiscal_approval'))
+    approved,bill=(lab.fiscal_vote(s,fin,rng_for(s,'fiscal_approval')) if lab is not None and hasattr(lab,'fiscal_vote') else fiscal_approval(s,fin,rng_for(s,'fiscal_approval')))
     trade_open=trade(external,oil,s.usd,s.gdp_growth,s.export_receivables)
     spend_adj=fin.spending_adjustment if approved else 0
     policy,pending,policy_events=reforms(s,fin,approved); events.extend(policy_events)
@@ -259,7 +259,8 @@ def advance(s, cb, fin, *, lab=None):
     trade_close=trade(external,oil,usd,growth,s.export_receivables)
     flow=fiscal_flows(s,policy,growth,inflation,oil,usd,war,approved,fin,coupon,export_volume=trade_close['export_volume_factor'])
     proposed_recap=min(fin.recap_budget,recap_need(banks)) if approved else 0
-    fiscal=funding(s,fin,approved,flow,principal,stress,y2,y10,liquidity,rng_for(s,'auction'),auction,proposed_recap)
+    funding_fn=lab.fund_budget if lab is not None and hasattr(lab,'fund_budget') else funding
+    fiscal=funding_fn(s,fin,approved,flow,principal,stress,y2,y10,liquidity,rng_for(s,'auction'),auction,proposed_recap)
     revenue,spending,deficit=(fiscal[k] for k in ('revenue','spending','deficit'))
     draw,issued,use_cash,arrears,surplus=(fiscal[k] for k in ('fund_draw','net_issuance','cash_used','arrears','surplus_to_cash'))
     auction_result=fiscal['auction']; cancelled=fiscal['recap_cancelled']
