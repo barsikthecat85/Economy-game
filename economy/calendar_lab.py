@@ -146,11 +146,17 @@ class CalendarSession:
             if self.day<p['due']<end:end=p['due']
         return end
 
+    def _incident(self,d):return incident(self.state.seed,d)
+
+    def _lookup_incident(self,key):return self._incident(date.fromisoformat(key[:10]))
+
+    def _make_lab(self):return CalendarLab(self.scenario,self.announced_rate,self.board_record,self.fx_shock,self.stress_shock)
+
     def view(self):
         # Excludes state, seed, hidden impacts, unreleased statistics and monthly
         # retrospective bridge. Only released information is handed to the UI.
         recent=self.news[-7:]
-        if not self.finished():recent=recent+[public_incident(incident(self.state.seed,self.day))]
+        if not self.finished():recent=recent+[public_incident(self._incident(self.day))]
         pubs=[{**x,'due':x['due'].isoformat()} for x in self.publications if x['due']<=self.day]
         return {'date':self.day.isoformat(),'next_date':self.boundary().isoformat(),
                 'crisis':self.crisis(),'meeting':self.meeting(),'emergency_available':self.crisis() and not self.emergency_used,
@@ -188,7 +194,7 @@ class CalendarSession:
         if cb.inspect is not None:
             self.inspected.add(cb.inspect)
             # Inspection is a noisy qualitative clue, not access to the latent truth.
-            d=date.fromisoformat(cb.inspect[:10]); x=incident(self.state.seed,d)
+            x=self._lookup_incident(cb.inspect)
             noisy=abs(x['magnitude'])+rng(self.state.seed,begin,'inspection:'+cb.inspect).uniform(-1,1)
             clue='нужна дополнительная проверка' if noisy>.75 else 'существенный риск пока не подтверждён'
             self._publish('inspection',cb.inspect,begin+timedelta(days=2),clue)
@@ -207,25 +213,28 @@ class CalendarSession:
         self.steps+=1
         d=begin
         while d<end:
-            x=incident(self.state.seed,d);self.news.append(public_incident(x));self.latent.append(x)
-            pending=[]
-            for e in self.latent:
-                if e['due']<=d:
-                    if e['channel']=='fx':self.fx_shock+=.002*e['magnitude']
-                    if e['channel']=='stress':self.stress_shock+=.003*e['magnitude']
-                else:pending.append(e)
-            self.latent=pending
-            self.daily_rate_sum+=self.announced_rate;self.days_in_month+=1
-            if d.weekday()<5:
-                # A causal indicative quote from the prior quote, no future endpoint.
-                noise=rng(self.state.seed,d,'quote').gauss(0,.004)
-                self.quote*=math.exp(clamp(noise-.0003*(self.announced_rate-self.state.rate),-.025,.025))
-                self.tape.append({'date':d.isoformat(),'usd':self.quote,'origin':'SIMULATED_INDICATIVE'})
+            self._process_day(d)
             d+=DAY
         self.day=end
         if end.day==1 and end!=begin:
             self._close_month()
         return self.view()
+
+    def _process_day(self,d):
+        x=self._incident(d);self.news.append(public_incident(x));self.latent.append(x)
+        pending=[]
+        for e in self.latent:
+            if e['due']<=d:
+                if e['channel']=='fx':self.fx_shock+=.002*e['magnitude']
+                if e['channel']=='stress':self.stress_shock+=.003*e['magnitude']
+            else:pending.append(e)
+        self.latent=pending
+        self.daily_rate_sum+=self.announced_rate;self.days_in_month+=1
+        if d.weekday()<5:
+            # A causal indicative quote from the prior quote, no future endpoint.
+            noise=rng(self.state.seed,d,'quote').gauss(0,.004)
+            self.quote*=math.exp(clamp(noise-.0003*(self.announced_rate-self.state.rate),-.025,.025))
+            self.tape.append({'date':d.isoformat(),'usd':self.quote,'origin':'SIMULATED_INDICATIVE'})
 
     def _close_month(self):
         s=self.state
@@ -235,7 +244,7 @@ class CalendarSession:
         fin=npc(s,'fin') if s.institutions.fin_departed else self.fin_proposal
         if s.institutions.cb_departed:
             auto=npc(s,'cb');cb=CB(self.announced_rate,auto.liquidity,auto.prudential)
-        lab=CalendarLab(self.scenario,self.announced_rate,self.board_record,self.fx_shock,self.stress_shock)
+        lab=self._make_lab()
         n,l=advance(s,cb,fin,lab=lab)
         l['version']=CALENDAR_VERSION
         period=(self.day-DAY).strftime('%Y-%m')
