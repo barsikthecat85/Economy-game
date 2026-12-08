@@ -12,16 +12,22 @@ def accounting(s,n,l):
     if any(not math.isfinite(x) or x<0 for x in (n.bank_capital,n.bank_rwa,n.cash,n.fund,n.debt,n.usd,n.bank_liquidity)): raise AssertionError('bounds')
     if not 1<=n.rate<=35 or not -5<=n.inflation<=60 or not -15<=n.gdp_growth<=12: raise AssertionError('macro bounds')
 
-def campaign(seed,scenario,name,legacy=False):
-    s=start(seed) if legacy else lab_start(seed,scenario)
+def campaign(seed,scenario,name,legacy=False,variant=None):
+    initial,step,policy=(lab_start,advance_lab,strategy) if variant is None else (variant.lab_start,variant.advance_lab,variant.strategy)
+    s=start(seed) if legacy else initial(seed,scenario)
+    opening_debt=math.fsum(f.debt for f in s.firms); defaulted_principal=0.; funded_recap=0.; last_crisis_turn=0; high_cpi_months=0
     defaults=0; crises=0; approved=0; rejected=0; proposals=0; rate_sum=0; accepted_impulse=0.; inflation_abs=0.; growth_sum=0.; accepted_spending=0.; first_departure=None; cb_departure=None; fin_departure=None
     for _ in range(49):
-        cb,fin=(npc(s,'cb'),npc(s,'fin')) if legacy else strategy(s,name)
+        cb,fin=(npc(s,'cb'),npc(s,'fin')) if legacy else policy(s,name)
         if s.institutions.cb_departed:cb=npc(s,'cb')
         if s.institutions.fin_departed:fin=npc(s,'fin')
-        n,l=advance(s,cb,fin) if legacy else advance_lab(s,cb,fin,scenario)
+        n,l=advance(s,cb,fin) if legacy else step(s,cb,fin,scenario)
         accounting(s,n,l)
         defaults+=sum(e['type']=='default' for e in l['events']); crises+=int(n.systemic_crisis)
+        defaulted_principal+=sum(e['loss']/.55 for e in l['events'] if e['type']=='default')
+        funded_recap+=l['fiscal']['recap_actual']
+        if n.systemic_crisis:last_crisis_turn=n.turn
+        high_cpi_months+=int(n.inflation>8)
         if cb.rate!=s.rate:
             proposals+=1; approved+=int(l['politics']['board']['approved'])
         if l['politics']['fiscal_bill']['required']:
@@ -40,7 +46,11 @@ def campaign(seed,scenario,name,legacy=False):
             'both_survived':int(first_departure is None),'first_departure_turn':first_departure or 49,
             'rate_proposals':proposals,'approved_rate_changes':approved,'rejected_fiscal_bills':rejected,
             'accepted_discretionary_spending_trn':accepted_spending,
-            'mean_fiscal_impulse_pct_gdp':accepted_impulse/49,'credit_loss':s.cumulative_credit_loss,'bond_loss':s.cumulative_bond_loss}
+            'mean_fiscal_impulse_pct_gdp':accepted_impulse/49,'credit_loss':s.cumulative_credit_loss,'bond_loss':s.cumulative_bond_loss,
+            'defaulted_principal_pct_opening':100*defaulted_principal/opening_debt,
+            'funded_recap_trn':funded_recap,'last_crisis_turn':last_crisis_turn,
+            'crisis_free_end':int(not s.systemic_crisis),'high_cpi_months':high_cpi_months,
+            'cb_confidence_end':s.political_cb,'fin_confidence_end':s.political_fin}
 
 def aggregate(rows):
     return {k:round(statistics.mean(r[k] for r in rows),4) for k in rows[0]}
