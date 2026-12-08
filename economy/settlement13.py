@@ -35,6 +35,7 @@ class Claim:
 @dataclass
 class Settlement:
     accounts:dict=field(default_factory=lambda:{k:Account(2*w) for k,w in zip(ACTORS,CASH_WEIGHTS)})
+    passive:dict=field(default_factory=dict)
     claims:list=field(default_factory=list)
     prebooks:list=field(default_factory=list)
     escrow:float=0.
@@ -58,10 +59,12 @@ class Settlement:
             names=sorted(f.name for f in s.firms if f.name in listed and SECTOR_MAP.get(sector(f))==k) if k!='banks' else [BANK_EQUITY]
             if not names:raise ValueError('missing opening listed sector')
             for name in names:
-                for a,w in zip(self.accounts.values(),CASH_WEIGHTS):a.equity[name]=quantities[i]*w/len(names)
-    def quantity(self,name):return fsum(a.equity.get(name,0.) for a in self.accounts.values())
+                total=quantities[i]/len(names)
+                self.passive[name]=total*.98
+                for a,w in zip(self.accounts.values(),(.65,.25,.02,.08)):a.equity[name]=total*.02*w
+    def quantity(self,name):return self.passive.get(name,0.)+fsum(a.equity.get(name,0.) for a in self.accounts.values())
     def quantities(self):
-        return tuple(fsum(q for a in self.accounts.values() for name,q in a.equity.items() if sector_key(name)==k) for k in SECTORS)
+        return tuple(fsum(q for a in self.accounts.values() for name,q in a.equity.items() if sector_key(name)==k)+fsum(q for name,q in self.passive.items() if sector_key(name)==k) for k in SECTORS)
     def primary(self,name,amount,price):
         opening=self.cash
         if not 0<=amount<=opening+1e-10 or price<=0:raise ValueError('primary funding')
@@ -102,7 +105,7 @@ class Settlement:
         self.escrow-=actual;self.prepaid+=actual;self.total_budget_payments+=actual
         self.log.append(dict(date=d.isoformat(),kind='budget_payment',amount=actual))
         return actual
-    def private_recap(self,d,b,amount):
+    def private_recap(self,d,b,amount,price):
         # Private investor capital at risk, no government funds or synthetic
         # equity injection into an already failed bank.
         if b.status=='failed' or b.equity/b.rwa>=.09:return 0.
@@ -110,7 +113,10 @@ class Settlement:
         actual=min(amount,need,self.cash*.10)
         if actual<=1e-12:return 0.
         opening=self.cash
-        for a in self.accounts.values():a.cash-=actual*a.cash/opening
+        for a in self.accounts.values():
+            part=actual*a.cash/opening
+            a.cash-=part
+            a.equity[BANK_EQUITY]=a.equity.get(BANK_EQUITY,0.)+part/price
         self.pending_bank_capital[b.name]=self.pending_bank_capital.get(b.name,0.)+actual
         self.total_bank_capital+=actual
         self.log.append(dict(date=d.isoformat(),kind='private_bank_recap',bank=b.name,amount=actual))
@@ -145,6 +151,7 @@ class Settlement:
         q=self.quantity(name)
         if q<=1e-12:return 0.
         for a in self.accounts.values():a.equity.pop(name,None)
+        self.passive.pop(name,None)
         self.delisted+=1
         self.log.append(dict(date=d.isoformat(),kind='delist_bankrupt',issuer=name,shares_written_off=q))
         return q
@@ -155,7 +162,7 @@ class Settlement:
         for i,lot in sorted(enumerate(lots),key=lambda p:p[1].months):
             paid=min(lot.principal,max(0,left)) if lot.months<=1 else 0.
             left-=paid;redeemed[i]=paid/lot.principal
-            if lot.principal-paid>1e-12:
+            if lot.months>1 or lot.principal-paid>1e-12:
                 mapping[i]=new_index;new_index+=1
         assert abs(left)<1e-8
         # Prior/current coupons are allocated a proportional share of ordinary
@@ -203,6 +210,7 @@ class Settlement:
         assert abs(self.escrow+self.prepaid-self.gross)<1e-8
     def view(self,prices):
         return {'portfolio_accounts':{k:{'cash':a.cash,'equity_value':fsum(q*prices[sector_key(n)] for n,q in a.equity.items()),'ofz_principal':fsum(c.principal for c in self.claims if c.owner==k),'coupon_arrears':fsum(c.interest_arrears for c in self.claims if c.owner==k),'equity_positions':dict(a.equity)} for k,a in self.accounts.items()},
+                'passive_equity_value':fsum(q*prices[sector_key(n)] for n,q in self.passive.items()),
                 'daily_auction_gross':self.gross,'budget_prepaid':self.prepaid,'treasury_escrow':self.escrow,
                 'secondary_turnover':self.turnover,'delisted_issuers':self.delisted,'private_recap_total':self.total_bank_capital,
                 'pending_private_recap':dict(self.pending_bank_capital),'tracked_coupons_received':self.total_coupon,
