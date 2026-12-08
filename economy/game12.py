@@ -150,6 +150,8 @@ class AuthoritySession(EventSession):
             self.society.trust_cb,self.society.trust_fin,self.facilities.period_income,self.guidance_shift)
     def _close_month(self):
         s=self.state
+        package=self.fin_proposal
+        proposals=[r for r in self.orders if r['status']=='MONTHLY_PROPOSAL']
         cash_applied=fsum(self.pending_issuer_cash.values())
         firms=tuple(replace(f,cash=f.cash+self.pending_issuer_cash.get(f.name,0.)) for f in s.firms)
         self.pending_issuer_cash.clear()
@@ -158,6 +160,14 @@ class AuthoritySession(EventSession):
         self.state=replace(s,bank_liquidity=before,firms=firms)
         super()._close_month()
         n,l=self.closed_months[-1]
+        fields={'debt_mix':'long_share','reserve_plan':'fund_draw','budget_plan':'spending_adjustment','recap_plan':'recap_budget'}
+        latest={r['kind']:r['id'] for r in proposals}
+        for r in proposals:
+            if latest[r['kind']]!=r['id'] or s.institutions.fin_departed or getattr(package,fields[r['kind']])!=r['amount']:
+                r['status']='SUPERSEDED'
+            else:
+                r['status']='PACKAGE_APPROVED' if l['politics']['fiscal_bill']['approved'] else 'PACKAGE_REJECTED'
+            r['package_period']=l['calendar']['period']
         dividends=fsum(w*l['market']['dividends_index_points'][k] for w,k in zip(WEIGHTS,SECTORS))
         self.total_return_index*=(n.stock_index+dividends)/s.stock_index
         residual=self.facilities.reconcile(n.bank_liquidity)
