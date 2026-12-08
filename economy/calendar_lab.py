@@ -236,14 +236,18 @@ class CalendarSession:
             self.quote*=math.exp(clamp(noise-.0003*(self.announced_rate-self.state.rate),-.025,.025))
             self.tape.append({'date':d.isoformat(),'usd':self.quote,'origin':'SIMULATED_INDICATIVE'})
 
+    def _monthly_cb(self,s):
+        if s.institutions.cb_departed:
+            auto=npc(s,'cb')
+            return CB(self.announced_rate,auto.liquidity,auto.prudential)
+        return CB(self.announced_rate,self.repo_request,self.prudential)
+
     def _close_month(self):
         s=self.state
         # Monthly cash flows booked once. Weekly requests are last-value proposals,
         # not repeatable cash injections. Month-end rate approximation is explicit.
-        cb=CB(self.announced_rate,self.repo_request,self.prudential)
+        cb=self._monthly_cb(s)
         fin=npc(s,'fin') if s.institutions.fin_departed else self.fin_proposal
-        if s.institutions.cb_departed:
-            auto=npc(s,'cb');cb=CB(self.announced_rate,auto.liquidity,auto.prudential)
         lab=self._make_lab()
         n,l=advance(s,cb,fin,lab=lab)
         l['version']=CALENDAR_VERSION
