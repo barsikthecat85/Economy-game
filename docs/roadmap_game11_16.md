@@ -46,3 +46,6 @@ Separate discretionary CB interventions and fiscal-agent currency operations; re
 
 ### GAME-12.2 / GAME-13 implementation snapshot
 See docs/game13.md: limited daily pre-issuance and budget prepayments reconciled at close, tracked cash and equity holdings, actual matched equity trades, nominal OFZ claims/coupons, bankruptcy delistings, private bank recap, independent institution votes and actors. Full daily budget/revenue, secondary debt trades, individual bank resolution and comprehensive investor balance sheets remain open; no production activation. Context help for six actions and new metrics.
+
+### GAME-14 implementation snapshot
+Eight independent rule-based departments; dated forecast vintages, heuristic uncertainty, conflict of advice, delayed requests, public-only investigations, release-gated error metrics and conditional retrospective policy comparisons. See docs/game14.md. No paid API, no production activation. Full causal attribution and empirical forecast calibration remain open.
