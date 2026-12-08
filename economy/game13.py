@@ -90,6 +90,7 @@ class AgentSession(FXSession):
     settlement: Settlement=field(default_factory=Settlement)
     agents: Agents=field(default_factory=Agents)
     foreign_signal:float=0.
+    private_recap_attempted_turn:int=-1
     @classmethod
     def create(cls,seed=20261208,scenario='baseline'):
         x=super().create(seed,scenario)
@@ -143,6 +144,7 @@ class AgentSession(FXSession):
                 status='REJECTED';r['reason']='no current adverse supervisory evidence';actual=0.
             elif rng(self.state.seed,d,'private-recap:'+b.name).random()<clamp(self.society.risk_appetite/100,.1,.8):
                 actual=self.settlement.private_recap(d,b,.10,self.state.sector_indices[-1])
+                self.new_shares+=actual/self.state.sector_indices[-1]
                 status='EXECUTED' if actual>1e-12 else 'REJECTED'
             else:status='REJECTED';actual=0.;r['reason']='private investors declined'
         elif k in ('consult_board','consult_cabinet'):
@@ -160,7 +162,10 @@ class AgentSession(FXSession):
     def _process_day(self,d):
         messages=self.agents.observe(self.state.seed,d,self.publications,self.announced_rate,self.society.public_confidence,self.society.risk_appetite,self.escalation.active(d))
         if messages:
-            signal=rng(self.state.seed,d,'foreign-actor-choice').choice((-1,0,1))
+            p=self.agents.positions['foreign']
+            pressure=clamp(.35*(self.society.risk_appetite-50)/50-.4*int(self.escalation.active(d))+.1*(p['support']-50)/50,-.6,.6)
+            draw=rng(self.state.seed,d,'foreign-actor-choice').uniform(-1,1)+pressure
+            signal=1 if draw>.5 else -1 if draw<-.5 else 0
             self.foreign_signal=clamp(self.foreign_signal+signal,-3,3)
             if signal:
                 self.agents.journal.append({'date':d.isoformat(),'actor':LABELS['foreign'],'message':'Уточнены условия торговых расчётов.','origin':'FICTIONAL'})
@@ -168,6 +173,22 @@ class AgentSession(FXSession):
             # Independent editorial tone changes perceived risk, not underlying facts.
             tone=rng(self.state.seed,d,'media-tone').choice((-.25,0,.25))
             self._reaction('equity',tone)
+            # Bank shareholders may offer a small private recap on their own
+            # initiative, once per month; no failed bank, no public subsidy.
+            troubled=sorted((b for b in self.state.banks if b.status in ('watch','resolution') and b.equity/b.rwa<.09),key=lambda b:(b.equity/b.rwa,b.name))
+            if troubled and self.private_recap_attempted_turn!=self.state.turn:
+                self.private_recap_attempted_turn=self.state.turn
+                b=troubled[0]
+                if rng(self.state.seed,d,'bank-shareholders:'+b.name).random()<clamp(self.society.risk_appetite/125,.05,.6):
+                    a=self.settlement.private_recap(d,b,.025,self.state.sector_indices[-1])
+                    if a>0:
+                        self.new_shares+=a/self.state.sector_indices[-1]
+                        self.agents.journal.append({'date':d.isoformat(),'actor':'Акционеры банковской группы '+b.name,'message':'Подписан добровольный частный взнос; зачисление капитала на закрытии месяца.','origin':'FICTIONAL'})
+            # Firms independently express financing interest; no forced IPO.
+            candidates=[f for f in self.state.firms if f.status=='active' and f.name not in self.listed and f.name.split(' / borrower-',1)[0] in ('Нефтегазовый сектор','Металлургия','Девелоперы','Транспорт','Розница')]
+            if candidates and rng(self.state.seed,d,'firm-agenda').random()<.35:
+                firm=max(candidates,key=lambda f:f.debt/max(.001,f.ebitda))
+                self.agents.journal.append({'date':d.isoformat(),'actor':firm.name,'message':'Готова рассмотреть варианты привлечения собственного капитала.','origin':'FICTIONAL'})
         super()._process_day(d)
         if d.weekday()<5:
             prices={k:p*self.equity_quote/max(self.state.stock_index,1e-9) for k,p in zip(SECTORS,self.state.sector_indices)}
