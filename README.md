@@ -86,3 +86,7 @@ Install on existing Ubuntu VPS only after review: `bash deploy/preflight.sh` the
 ## GAME-14 advisers (research only)
 
 `python -m economy.research14 --seeds 1` runs four full calendar campaigns evaluating forecast quality and conditional monthly policy comparisons. `python -m economy.briefing12 --advisors --role cb > briefing.html` generates a read-only offline briefing with context icons. See [GAME-14](docs/game14.md). No production activation.
+
+## GAME-15 interactive research headquarters
+
+`python -m economy.headquarters15 --role cb` or `--role fin` starts a loopback-only browser campaign. See [GAME-15](docs/game15.md) and [GAME-16 release gates](docs/game16_release_plan.md). No production activation, persistent saves or multiplayer in this candidate.
