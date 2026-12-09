@@ -308,7 +308,7 @@ class ResearchDB(DB):
             return self._persist_receipt(c,key,role,request,revision,fingerprint,x,outcome)
 
     def observe(self,uid,key,request,revision):
-        """One explicit spectator step only after both offices have departed."""
+        """One explicit spectator step after human departure (both in coop)."""
         request_key(request)
         if type(revision) is not int or not 0<=revision<MAX_STEPS:raise ValueError('invalid revision')
         fingerprint=digest({'revision':revision,'operation':'observe'})

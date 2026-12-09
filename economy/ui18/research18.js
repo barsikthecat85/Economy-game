@@ -31,7 +31,7 @@ function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey()
 function storePending(body){sessionStorage.setItem(pendingKey(),JSON.stringify(body))}
 function clearPending(){sessionStorage.removeItem(pendingKey())}
 async function list(){game=null;displayAuth();const data=await api('/campaigns');const list=$('campaign-list');list.replaceChildren();const campaigns=data.campaigns.filter(c=>c.mode===(soloMode?'solo':'cooperative'));if(!campaigns.length)list.append(el('p',soloMode?'Нет сохранённых игр':'Нет кампаний'));for(const c of campaigns){const row=el('div');row.className='game-row';row.append(el('span',c.name+' · '+roles[c.role]+' · '+(c.waiting?'Ожидает принятия':'Ход '+c.revision)));const b=el('button',soloMode?'Продолжить':'Открыть');b.onclick=()=>run(()=>open(c.id));row.append(b);list.append(row)}}
-async function open(id){game=await api('/campaigns/'+encodeURIComponent(id));render()}
+async function open(id){game=await api('/campaigns/'+encodeURIComponent(id));if(soloMode&&game.mode==='solo'){location.assign(apiBase+'/campaigns/'+encodeURIComponent(id)+'/terminal');return}render()}
 function inputField(name,label,value,min,max,body){const l=el('label',label);if(body)l.append(help(label,body));const i=el('input');i.name=name;i.type='number';i.step='any';if(value!==null)i.value=String(value);if(min!==undefined)i.min=min;if(max!==undefined)i.max=max;l.append(i);return l}
 function selectField(name,label,options){const l=el('label',label),s=el('select');s.name=name;for(const [v,t] of options){const o=el('option',t);o.value=v;s.append(o)}l.append(s);return [l,s]}
 function makeOrder(s,index){
