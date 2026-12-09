@@ -25,7 +25,6 @@ jobs:
           --health-interval 5s --health-timeout 5s --health-retries 10
     env:
       ECONOMY_RESEARCH18_TEST_DSN: postgresql://research18_test:local_research_ci_only@127.0.0.1:5432/economy_research18_test
-      GAME19_CI_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -38,6 +37,8 @@ jobs:
       - run: python -m playwright install --with-deps chromium
       - run: PYTHONPATH=. python tests/browser_research18.py
       - run: PYTHONPATH=. python tests/full_beta19.py
+        env:
+          GAME19_CI_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
       - uses: actions/upload-artifact@v4
         with:
           name: game19-report
