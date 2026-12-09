@@ -40,7 +40,7 @@ def run(role,port,browser):
             page.set_viewport_size({'width':width,'height':844})
             for section in ('society','market','fiscal','crisis','banks'):
                 page.locator('nav a[href="#'+section+'"]').click()
-                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),section
+                assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1'), (section,width,page.evaluate('''() => Array.from(document.querySelectorAll("main *")).filter(e=>e.getBoundingClientRect().right>innerWidth+1 && e.getBoundingClientRect().width>0 && !e.closest(".scroll")).slice(0,12).map(e=>[e.tagName,e.className?.baseVal||e.className,e.getBoundingClientRect().right])'''))
         assert not errors,errors
         print('GAME17 BROWSER PASS '+role,flush=True)
         page.close()

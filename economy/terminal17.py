@@ -3,6 +3,12 @@ from .terminal16_4d import SupplyHeadquarters
 from .headquarters15 import info,e,fmt,serve
 from .integrated17 import IntegratedSession,HELP
 
+RESPONSIVE17='''
+main,section,article,.split>*,.feed>*,header>*,dl,dt,dd{min-width:0;max-width:100%;overflow-wrap:anywhere}
+.chart{min-width:0;max-width:100%;height:auto}.scroll{min-width:0;max-width:100%;overflow-x:auto}
+@media(max-width:740px){main{width:100%}header{flex-wrap:wrap}dl{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.legend>*{min-width:0;max-width:100%;white-space:normal}.legend label{flex-wrap:wrap}.date{max-width:100%}article table{display:block;max-width:100%;overflow-x:auto}}
+'''
+
 GROUPS={
 'society':('Общество и инвесторы','Сбережения и банковская ликвидность',[
 ('deposits','Отслеживаемые вклады'),('net_deposit_flow','Чистый приток на вклады'),('new_savings','Новые сбережения'),('bank_cash_transfer','Изменение ликвидности от переводов'),('digital_deferred','Отложенные цифровые переводы'),('liquidity_unfilled','Неисполненный остаток'),('supplier_cash','Средства поставщиков'),('consumption_receipts','Оплата потребления, накоплено')]),
@@ -25,7 +31,7 @@ class IntegratedHeadquarters(SupplyHeadquarters):
             marker=f'<section id="{key}"><h2>{e(title)}</h2>'
             if marker not in page:raise AssertionError(marker)
             page=page.replace(marker,marker+body,1)
-        return page.replace('Структурный эксперимент 16.4D','Исследовательское ядро GAME-17',1)
+        return page.replace('</style>',RESPONSIVE17+'</style>',1).replace('Структурный эксперимент 16.4D','Исследовательское ядро GAME-17',1)
 
 if __name__=='__main__':
     import argparse
