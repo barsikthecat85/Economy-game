@@ -106,9 +106,50 @@ def run():
             a2=fresh.new_page();a2.on('pageerror',lambda e:errors.append(str(e)));a2.goto(URL)
             auth(a2,'browser16_cb','Войти');open_first(a2)
             expect(a2.locator('#turn')).to_contain_text('Ход 1')
-            for p in (a2,b):assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+            for p in (a2,b):
+                assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+                p.get_by_role('link',name='Открыть полный штаб').click()
+                expect(p.locator('#network-barrier')).to_be_visible()
+                assert p.locator('nav a').count()==11
+                for section in ('overview','calendar','news','market','society','banks','fiscal','advisors','crisis','journal','decision'):
+                    p.locator('nav a[href="#'+section+'"]').click()
+                    expect(p.locator('#'+section)).to_be_visible()
+                    assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1'),section
+                expect(p.locator('#network-form button[type=submit]')).to_be_enabled()
+                assert p.locator('#network-form .slot').count()==4
+                p.locator('#network-form .slot').first.locator('select').first.select_option('guidance' if p==a2 else 'debt_mix')
+                p.locator('#network-form [name=amount0]').fill('0.2' if p==a2 else '0.4')
+                hint=p.locator('#network-form .slot-help summary').first
+                hint.click();expect(p.locator('#network-form .slot-help details[open]')).to_have_count(1)
+                p.keyboard.press('Escape');expect(p.locator('#network-form .slot-help details[open]')).to_have_count(0)
+            a2.get_by_role('button',name='Подать решение',exact=True).click()
+            expect(a2.locator('#network-barrier')).to_contain_text('Ваше решение сохранено')
+            b.get_by_role('button',name='Подать решение',exact=True).click()
+            expect(b.locator('#network-context')).to_contain_text('Ход 2')
+            a2.get_by_role('button',name='Обновить состояние').click()
+            expect(a2.locator('#network-context')).to_contain_text('Ход 2')
+            for p in (a2,b):
+                p.locator('nav a[href="#market"]').click()
+                expect(p.locator('[data-series]')).to_have_count(3)
+                series=p.locator('[data-series]').first
+                group=p.locator('#series-'+series.get_attribute('data-series'))
+                series.uncheck();expect(group.locator('circle').first).to_have_css('visibility','hidden')
+                series.check();expect(group.locator('circle').first).to_have_css('visibility','visible')
+            gid=a2.url.split('/campaigns/')[1].split('/')[0]
+            with ResearchDB(DSN).tx() as conn:
+                conn.execute("UPDATE r16_lifecycle SET decision_until=clock_timestamp()-interval '1 second' WHERE campaign_id=%s",(gid,))
+            for p in (a2,b):
+                p.get_by_role('button',name='Обновить состояние').click()
+                expect(p.locator('#network-barrier')).to_contain_text('Срок истёк')
+            a2.get_by_role('button',name='Согласовать продление').click()
+            expect(a2.get_by_role('button',name='Подтвердить продление повторно')).to_be_visible()
+            b.get_by_role('button',name='Согласовать продление').click()
+            expect(b.locator('#network-barrier')).not_to_contain_text('Срок истёк')
+            a2.get_by_role('button',name='Обновить состояние').click()
+            expect(a2.locator('#network-context')).to_contain_text('Ход 2')
+            expect(a2.locator('#network-barrier')).not_to_contain_text('Срок истёк')
             assert not errors,errors
             browser.close()
-        print('GAME16.2 BROWSER PASS: two accounts, desktop/mobile, invitation, lost response, idempotent retry, one crisis turn, restart and reconnect')
+        print('GAME16.2 BROWSER PASS: two accounts, desktop/mobile, invitation, lost response, idempotent retry, one crisis turn, restart, reconnect, complete GAME-15 terminal, chart legend and deadline consent')
     finally:stop(proc)
 if __name__=='__main__':run()
