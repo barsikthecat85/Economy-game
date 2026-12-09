@@ -66,7 +66,7 @@ if(solo){
   status('Инструмент добавлен в заявку. Уточните параметры и подайте решение.');
  });
  const hasInput=()=>{if(!form)return false;const f=new FormData(form);return Array.from(f.entries()).some(([k,v])=>v!==''&&(k==='rate'||k==='emergency'||k.startsWith('kind')||Object.hasOwn(ctx.fiscal||{},k)))};
- const kinds=new Set(['key_rate_decision','cpi_yoy','budget','bank_capital_ratio','quarter_growth_proxy','external_crisis_notice','usd_close','daily_auction_result','ofz_auction_result','supply_notice']);
+ const kinds=new Set(['key_rate_decision','cpi_yoy','budget','bank_capital_ratio','quarter_growth_proxy','external_crisis_notice','usd_close','daily_auction_result','ofz_auction_result','supply_notice','supply_shock_notice','supply_report']);
  const pubKeys=s=>new Set(s.publications.filter(p=>kinds.has(p.kind)).map(p=>p.kind+':'+p.period+':'+p.due));
  const orderKeys=s=>JSON.stringify(s.authority.pending_orders.map(o=>[o.id,o.status,o.actual]));
  const marketMove=(a,b)=>Math.abs(b.usd_indicative/a.usd_indicative-1)>=.01||Math.abs(b.indicative_market.stock_index/a.indicative_market.stock_index-1)>=.01||Math.abs(b.indicative_market.yield_10y-a.indicative_market.yield_10y)>=.25;

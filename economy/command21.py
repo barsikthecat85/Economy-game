@@ -124,7 +124,7 @@ def actions(v,role):
     result=''
     for name,keys in groups:
         buttons=''.join('<div class="desk-action"><button type="button" class="desk-tool" data-tool="'+e(k)+'">'+e(tools[k]['label'])+'</button>'+info(tools[k]['label'],tools[k]['help'])+'</div>' for k in keys)
-        result+=panel(name,'<div class="desk-action-grid">'+buttons+'</div>',name in ('Валютный рынок','Ликвидность','Государственный долг','Бюджет и резервы'))
+        result+=panel(name,'<div class="desk-action-grid">'+buttons+'</div>',True)
     return '<h3>Инструменты ведомства'+info('Инструменты','Нажатие добавляет инструмент в первый свободный слот. До четырёх заявок за ход; параметры и объекты уточняются ниже.')+'</h3>'+result
 
 def rate_control(v):
@@ -146,7 +146,7 @@ def rewrite(page,key,fn):
 def enhance(page,v,role,tape,revision,journal,active):
     last=journal[-1] if journal else None
     page=page.replace('<body>','<body class="desk21">',1)
-    page=page.replace('Одиночный экономический штаб','Экономический штаб · GAME-21')
+    page=page.replace('Одиночный экономический штаб','Одиночный экономический штаб · GAME-21')
     page=page.replace('>Рабочий стол</a>','>Управление</a>',1)
     page=page.replace('>Решения</a>','>Инструменты</a>',1)
     page=page.replace('>Бюджет и операции</a>','>Бюджет</a>',1)
@@ -157,6 +157,8 @@ def enhance(page,v,role,tape,revision,journal,active):
         # Keep calendar/news/journal usable by default; collapse report-heavy tabs.
         if k not in ('calendar','news','journal'):page=rewrite(page,k,lambda old,title=title:panel(title,old,False))
     if active and not v['finished']:
+        primary='Подготовить решение по ставке' if role=='cb' else 'Изменить бюджет и налоги'
+        page=page.replace('<h2>Ваш рабочий стол</h2>','<div class="desk-heading"><h2>Ваш рабочий стол</h2><a class="desk-primary" href="#decision">'+e(primary)+' →</a></div>',1)
         def decisions(old):
             if role=='cb':
                 old=re.sub(r'<label>Предложение по ставке, % .*?</label>(?:<label><input type="checkbox" name="emergency".*?</label>)?', '',old,count=1,flags=re.S)
