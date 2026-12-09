@@ -58,6 +58,7 @@ def run():
             a.get_by_role('button',name='Обновить состояние').click()
             expect(a.locator('#role')).to_have_text('Председатель ЦБ')
             expect(a.locator('#turn')).to_contain_text('Ход 0')
+            expect(a.locator('main')).to_have_attribute('aria-busy','false')
             for p in (a,b):
                 expect(p.locator('#move-form')).to_be_visible()
                 assert p.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
@@ -86,8 +87,10 @@ def run():
             a.get_by_role('button',name='Повторить отправку с тем же идентификатором').click()
             expect(a.locator('#retry')).not_to_be_visible()
             expect(a.locator('#turn')).to_contain_text('Ход 0')
+            expect(a.locator('main')).to_have_attribute('aria-busy','false')
             b.get_by_role('button',name='Обновить состояние').click()
             expect(b.locator('#turn')).to_contain_text('Ход 0')
+            expect(b.locator('main')).to_have_attribute('aria-busy','false')
             b.locator('[name=kind0]').select_option('debt_mix')
             b.locator('[name=amount0]').fill('0.4')
             b.get_by_role('button',name='Подать решение').click()
