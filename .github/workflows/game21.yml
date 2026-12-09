@@ -45,4 +45,4 @@ jobs:
       - name: Validate release image without starting production
         run: |
           docker build --file deploy/game19/Dockerfile --tag economy-game21-ci:test .
-          docker run --rm --entrypoint python economy-game20-ci:test -c 'from economy.saves18 import verify_engine; print("GAME21 MANIFEST",verify_engine()); from economy.server18 import build_app; a=build_app("dbname=economy_research18","https://stocks-lab.ru",base_path="/economy"); assert any(r.path=="/economy/api/v2/solo" for r in a.routes)'
+          docker run --rm --entrypoint python economy-game21-ci:test -c 'from economy.saves18 import verify_engine; print("GAME21 MANIFEST",verify_engine()); from economy.server18 import build_app; a=build_app("dbname=economy_research18","https://stocks-lab.ru",base_path="/economy"); assert any(r.path=="/economy/api/v2/solo" for r in a.routes)'
