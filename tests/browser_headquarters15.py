@@ -25,10 +25,11 @@ def run(role,port,browser):
         page.keyboard.press('Escape')
         assert page.locator('.help[open]').count()==0
         assert help.evaluate('(e)=>e===document.activeElement')
+        page.locator('nav a[href="#decision"]').click()
         page.locator('[name=kind0]').select_option('guidance' if role=='cb' else 'debt_mix')
         page.locator('[name=amount0]').fill('0.1')
         page.get_by_role('button',name='Применить решения и завершить ход').click()
-        page.wait_for_url(url)
+        page.wait_for_url(url+'#journal')
         assert page.locator('.date b').inner_text()!=before
         assert page.locator('#journal tbody tr').count()>0
         page.locator('#journal-search').fill('NO_MATCH_123')
@@ -36,6 +37,7 @@ def run(role,port,browser):
         for width in (390,320):
             page.set_viewport_size({'width':width,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
+        page.locator('nav a[href="#market"]').click()
         if page.locator('[data-series]').count():
             box=page.locator('[data-series]').first
             name=box.get_attribute('data-series')
