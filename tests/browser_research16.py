@@ -26,9 +26,11 @@ def auth(page,login,mode='Регистрация'):
     page.locator('#auth-form input[name=password]').fill('browser-research-password')
     page.get_by_role('button',name=mode,exact=True).click()
     expect(page.locator('#lobby')).to_be_visible()
+    expect(page.locator('main')).to_have_attribute('aria-busy','false')
 def open_first(page):
     page.get_by_role('button',name='Открыть',exact=True).click()
     expect(page.locator('#game')).to_be_visible()
+    expect(page.locator('main')).to_have_attribute('aria-busy','false')
 def run():
     cfg=conninfo_to_dict(DSN)
     assert cfg.get('dbname')=='economy_research16_test' and cfg.get('host')=='127.0.0.1'
@@ -75,7 +77,7 @@ def run():
             a.get_by_role('button',name='Подать решение').click()
             expect(a.locator('#retry')).to_be_visible()
             # Wait for the interception handler (rather than an arbitrary sleep).
-            expect(a.locator('#message')).to_contain_text('fetch',ignore_case=True,timeout=10000)
+            expect(a.locator('#message')).to_contain_text('Связь потеряна',timeout=10000)
             a.unroute('**/decisions',lose)
             assert len(receipts)==1 and receipts[0]['outcome']=='PENDING'
             a.reload();expect(a.locator('#lobby')).to_be_visible();open_first(a)
