@@ -38,13 +38,17 @@ function makeOrder(s,index){
 function jsonReport(root,items){root.replaceChildren();for(const [title,content] of items){const d=el('details');d.append(el('summary',title),el('pre',JSON.stringify(content,null,2)));root.append(d)}}
 function render(){
  $('lobby').hidden=true;$('game').hidden=false;$('game-title').textContent=game.name;$('role').textContent=roles[game.role];$('turn').textContent='Ход '+game.revision;
- $('accept').hidden=!game.waiting||game.owner;$('active').hidden=game.waiting;$('barrier').textContent=game.waiting?'Ожидание согласия приглашённого игрока':'';
+ const invitations={PENDING:'Ожидание согласия приглашённого игрока',DECLINED:'Приглашение отклонено',CANCELLED:'Приглашение отменено',EXPIRED:'Срок приглашения истёк'};
+ $('accept').hidden=game.invite_status!=='PENDING'||game.owner;$('decline').hidden=game.invite_status!=='PENDING'||game.owner;$('cancel-invite').hidden=game.invite_status!=='PENDING'||!game.owner;
+ $('terminal-link').hidden=game.waiting;$('terminal-link').href='/api/v1/campaigns/'+encodeURIComponent(game.id)+'/terminal';
+ $('active').hidden=game.waiting;$('barrier').textContent=game.waiting?invitations[game.invite_status]||'Ожидание':'';
  if(game.waiting)return;
  const s=game.state, p=readPending();
  $('turn').textContent='Ход '+s.revision+' · '+s.date+' → '+s.next_date+(s.crisis?' · Кризисный режим':'');
  $('barrier').textContent=s.submitted?'Ваше решение сохранено. Ожидается партнёр.':s.finished?'Кампания завершена.':!s.office_active?'Полномочия прекращены.':'Ожидается ваше решение.';
  $('decision-info').textContent='Доступный ресурс: '+s.authority.staff_remaining+'. Все ограничения проверяет сервер.';
- const can=!s.submitted&&!s.finished&&s.office_active;
+ if(game.deadline_expired&&!s.finished)$('barrier').textContent='Срок истёк. Согласуйте продление в полном штабе.';
+ const can=!s.submitted&&!s.finished&&s.office_active&&!game.deadline_expired;
  $('move-form').hidden=!can;$('retry').hidden=!p;
  const kpi=$('metrics');kpi.replaceChildren();
  const metrics=[['Ключевая ставка, %',s.announced_rate,'announced_rate'],['USD/RUB',s.usd_indicative,'usd_indicative'],['Капитализация / ВВП, %',s.capitalization.capitalization_gdp_pct,'capitalization_gdp_pct'],['Ресурс ведомства',s.authority.staff_remaining,'staff_remaining']];
@@ -64,6 +68,7 @@ $('create-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new For
 $('back').onclick=()=>run(list);
 $('refresh-game').onclick=()=>run(()=>open(game.id));
 $('accept').onclick=()=>run(async()=>{await api('/campaigns/'+game.id+'/accept',{});await open(game.id);show('Приглашение принято')});
+for(const [id,action] of [['decline','decline'],['cancel-invite','cancel']])$(id).onclick=()=>run(async()=>{await api('/campaigns/'+game.id+'/invitation',{action});await open(game.id)});
 $('retry').onclick=()=>run(async()=>{const p=readPending();if(p)await submitStored(p)});
 $('move-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{
  if(readPending()){show('Сначала повторите предыдущий запрос или обновите состояние');return}
