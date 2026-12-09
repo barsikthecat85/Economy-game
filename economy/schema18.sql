@@ -63,3 +63,9 @@ CREATE TABLE IF NOT EXISTS r18_checkpoints (
  packed bytea NOT NULL CHECK(octet_length(packed)<=16777216),
  created_at timestamptz NOT NULL DEFAULT now()
 );
+
+-- GAME-20 additive mode metadata; no previous campaign or save is rewritten.
+CREATE TABLE IF NOT EXISTS r20_solo (
+ campaign_id text PRIMARY KEY REFERENCES r18_campaigns(id) ON DELETE CASCADE,
+ policy_version text NOT NULL CHECK(policy_version='released-policy-v1')
+);
