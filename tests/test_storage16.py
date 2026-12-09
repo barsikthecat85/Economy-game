@@ -179,6 +179,17 @@ class Storage16Test(unittest.TestCase):
         with self.assertRaises(Conflict):self.db.renew(b['id'],gid,0,due)
         self.assertEqual(self.db.submit(b['id'],gid,key(),0,empty('fin'))['outcome'],'COMMITTED')
         self.assertEqual(self.db.view(a['id'],gid)['revision'],1)
+        # Second expiry: both roles renew simultaneously from independent DB
+        # connections. Exactly one renewal, no lost consent or game transition.
+        with self.db.tx() as conn:conn.execute("UPDATE r16_lifecycle SET decision_until=clock_timestamp()-interval '1 second' WHERE campaign_id=%s",(gid,))
+        due=self.db.view(a['id'],gid)['decision_until']
+        with ThreadPoolExecutor(max_workers=2) as pool:
+            fa=pool.submit(ResearchDB(DSN).renew,a['id'],gid,1,due)
+            fb=pool.submit(ResearchDB(DSN).renew,b['id'],gid,1,due)
+            results=(fa.result(),fb.result())
+        self.assertEqual(sorted(z['deadline_expired'] for z in results),[False,True])
+        self.assertFalse(self.db.view(a['id'],gid)['deadline_expired'])
+        self.assertEqual(self.db.view(a['id'],gid)['revision'],1)
     def test_checkpoint_transaction_and_fallback(self):
         a,b,c,gid=self.campaign()
         for i in range(9):
