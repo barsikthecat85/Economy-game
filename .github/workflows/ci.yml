@@ -86,6 +86,7 @@ jobs:
           path: /tmp/game14.json
       - run: python -m playwright install --with-deps chromium
       - run: python tests/browser_smoke.py
+      - run: python tests/browser_headquarters15.py
       - run: python tests/load_smoke.py
       - run: bash tests/backup_restore_smoke.sh
         env:
