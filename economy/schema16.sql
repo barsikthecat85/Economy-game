@@ -46,3 +46,20 @@ CREATE TABLE IF NOT EXISTS r16_receipts (
   FOREIGN KEY(campaign_id,role) REFERENCES r16_members(campaign_id,role) ON DELETE CASCADE,
   CHECK((outcome='PENDING' AND result_revision=revision) OR (outcome='COMMITTED' AND result_revision=revision+1))
 );
+
+-- GAME-16.3 extension; explicit isolated init only, no migration of old rows.
+CREATE TABLE IF NOT EXISTS r16_lifecycle (
+ campaign_id text PRIMARY KEY REFERENCES r16_campaigns(id) ON DELETE CASCADE,
+ invite_status text NOT NULL CHECK(invite_status IN ('PENDING','ACCEPTED','DECLINED','CANCELLED')),
+ invite_until timestamptz NOT NULL,
+ decision_until timestamptz,
+ renew_cb boolean NOT NULL DEFAULT false,
+ renew_fin boolean NOT NULL DEFAULT false,
+ CHECK((invite_status='ACCEPTED')=(decision_until IS NOT NULL))
+);
+CREATE TABLE IF NOT EXISTS r16_checkpoints (
+ campaign_id text PRIMARY KEY REFERENCES r16_campaigns(id) ON DELETE CASCADE,
+ revision integer NOT NULL CHECK(revision BETWEEN 1 AND 1500),
+ packed bytea NOT NULL CHECK(octet_length(packed)<=16777216),
+ created_at timestamptz NOT NULL DEFAULT now()
+);
