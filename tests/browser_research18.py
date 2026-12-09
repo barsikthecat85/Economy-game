@@ -7,6 +7,7 @@ from economy.storage18 import ResearchDB
 ORIGIN=os.environ.get('GAME191_BROWSER_ORIGIN','http://127.0.0.1:8796')
 PREFIX=os.environ.get('GAME191_BROWSER_PREFIX','')
 URL=ORIGIN+PREFIX
+LOBBY=URL+'/cooperative/'
 DSN=os.environ['ECONOMY_RESEARCH18_TEST_DSN']
 def start():
     env={**os.environ,'ECONOMY_RESEARCH18_DSN':DSN,'ECONOMY_RESEARCH18_ORIGIN':ORIGIN,'ECONOMY_RESEARCH18_PREFIX':PREFIX}
@@ -47,14 +48,14 @@ def run():
             for p in (a,b):
                 p.on('request',lambda req:requests.append((req.url,req.resource_type)))
                 p.on('pageerror',lambda e:errors.append(str(e)))
-                p.goto(URL)
+                p.goto(LOBBY)
             auth(a,'browser18_cb');auth(b,'browser18_fin')
             if PREFIX:
                 for context in (desktop,mobile):
                     cookies=context.cookies(URL+'/')
                     assert any(c['name']=='economy_research18_v2' and c['path']==PREFIX+'/' and c['httpOnly'] for c in cookies)
                     assert not any(c['name']=='economy_research18_v2' for c in context.cookies(ORIGIN+'/'))
-                assert a.url==URL+'/' and b.url==URL+'/'
+                assert a.url==LOBBY and b.url==LOBBY
             a.locator('#create-form input[name=name]').fill('Совместная кампания')
             a.locator('#create-form input[name=partner_login]').fill('browser18_fin')
             a.locator('#create-form select[name=scenario]').select_option('credit_crisis')
@@ -113,7 +114,7 @@ def run():
             expect(b.locator('#turn')).to_contain_text('Ход 1')
             desktop.close()
             fresh=browser.new_context(viewport={'width':1440,'height':900})
-            a2=fresh.new_page();a2.on('request',lambda req:requests.append((req.url,req.resource_type)));a2.on('pageerror',lambda e:errors.append(str(e)));a2.goto(URL)
+            a2=fresh.new_page();a2.on('request',lambda req:requests.append((req.url,req.resource_type)));a2.on('pageerror',lambda e:errors.append(str(e)));a2.goto(LOBBY)
             auth(a2,'browser18_cb','Войти');open_first(a2)
             expect(a2.locator('#turn')).to_contain_text('Ход 1')
             for p in (a2,b):
@@ -178,7 +179,7 @@ def run():
                         assert url==URL or url.startswith(URL+'/'),(kind,url)
                 a2.get_by_role('link',name='К списку кампаний').click()
                 expect(a2.locator('#lobby')).to_be_visible()
-                assert a2.url==URL+'/'
+                assert a2.url==LOBBY
                 a2.get_by_role('button',name='Выйти',exact=True).click()
                 expect(a2.locator('#auth')).to_be_visible()
                 assert not any(c['name']=='economy_research18_v2' for c in fresh.cookies(URL+'/'))

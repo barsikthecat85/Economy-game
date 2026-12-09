@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Economy Game · Совместный штаб</title><link rel="stylesheet" href="/research18.css"><script defer src="/research18.js"></script></head>
-<body><main><header><div><small>ECONOMY / GAME · GAME-19 BETA</small><h1>Совместный экономический штаб</h1></div><span id="identity"></span></header>
-<p class="notice">Бета-кандидат · совместная исследовательская партия. Показатели вымышлены. Отдельная база данных; не производственная игра.</p>
+<body data-mode="cooperative"><main><header><div><small>ECONOMY / GAME · GAME-19 BETA</small><h1>Совместный экономический штаб</h1></div><span id="identity"></span></header>
+<p><a href="/">Вернуться к одиночной игре</a></p><p class="notice">Бета-кандидат · совместная исследовательская партия. Показатели вымышлены. Отдельная база данных; не производственная игра.</p>
 <p id="message" role="status" aria-live="polite"></p>
 <section id="auth"><h2>Вход в исследовательский контур</h2><form id="auth-form"><label>Логин<input name="login" required minlength="3" maxlength="32" autocomplete="username"></label><label>Пароль<input name="password" type="password" required minlength="12" maxlength="128" autocomplete="current-password"></label><div class="buttons"><button name="mode" value="login">Войти</button><button name="mode" value="register">Регистрация</button></div></form></section>
 <section id="lobby" hidden><div class="buttons"><button id="refresh-list">Обновить кампании</button><button id="logout">Выйти</button></div><h2>Ваши кампании и приглашения</h2><div id="campaign-list"></div>

@@ -254,6 +254,7 @@ class ResearchDB(DB):
                 x=restore_with_fallback(raw,ck['packed'] if ck else None)
                 self._remember(key,raw,x)
         except (ValueError,TypeError,KeyError,OverflowError,RecursionError) as exc:raise Unavailable('invalid private save') from exc
+        if (NPC_ID in x.players.values()) != (row.get('solo_policy') is not None):raise Unavailable('inconsistent solo identity')
         if row.get('solo_policy') is not None:
             if row['solo_policy']!=NPC_VERSION or x.players.get(row['role'])==NPC_ID or x.players.get('fin' if row['role']=='cb' else 'cb')!=NPC_ID or x.pending:raise Unavailable('invalid solo metadata')
         if x.revision!=row['revision'] or x.seed!=row['seed'] or x.scenario!=row['scenario'] or x.players!=self.members(c,key):

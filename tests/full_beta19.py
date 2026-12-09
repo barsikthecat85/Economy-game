@@ -79,7 +79,7 @@ def browser_final(gid):
         for role,name,width in zip(('cb','fin'),NAMES,(1440,320)):
             page=browser.new_page(viewport={'width':width,'height':900})
             errors=[];page.on('pageerror',lambda e:errors.append(str(e)))
-            page.goto(URL)
+            page.goto(URL+'/cooperative/')
             page.locator('#auth-form input[name=login]').fill(name)
             page.locator('#auth-form input[name=password]').fill(PASSWORD)
             page.get_by_role('button',name='Войти',exact=True).click()

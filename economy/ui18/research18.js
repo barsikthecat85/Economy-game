@@ -4,6 +4,8 @@ const mountPath=new URL(document.currentScript.src).pathname.replace(/\/research
 const apiBase=mountPath+'/api/v2';
 const storageNamespace=mountPath?'economy-r18-economy':'economy-r18';
 const $=id=>document.getElementById(id);
+const soloMode=document.body.dataset.mode==='solo';
+const createKeySuffix=soloMode?'-create-solo:':'-create:';
 let login=null,game=null,busy=false,helpSource=null;
 const roles={cb:'Председатель ЦБ',fin:'Министр финансов'};
 const fiscal={
@@ -13,6 +15,7 @@ const fiscalLimits={spending_adjustment:[-.4,.4],tax_adjustment:[-2,2],fund_draw
 function el(tag,text){const n=document.createElement(tag);if(text!==undefined)n.textContent=String(text);return n}
 function show(message){$('message').textContent=message}
 function help(title,body){const b=el('button','ⓘ');b.type='button';b.className='info';b.setAttribute('aria-label','Справка: '+title);b.onclick=()=>{helpSource=b;$('help-title').textContent=title;$('help-body').textContent=body;$('help').showModal()};return b}
+if(soloMode)$('solo-help').append(help('Одиночная игра','Вы управляете одним ведомством. Другое действует самостоятельно по опубликованным данным. События и кризисы возникают по ходу игры. Партия сохраняется после каждого хода; срок между ходами не ограничен.'));
 $('help-close').onclick=()=>$('help').close();$('help').onclose=()=>helpSource?.focus();
 async function api(path,body){
  const opts={credentials:'same-origin',cache:'no-store'};
@@ -27,7 +30,7 @@ function pendingKey(){return storageNamespace+':'+login+':'+game.id}
 function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey()))}catch{return null}}
 function storePending(body){sessionStorage.setItem(pendingKey(),JSON.stringify(body))}
 function clearPending(){sessionStorage.removeItem(pendingKey())}
-async function list(){game=null;displayAuth();const data=await api('/campaigns');const list=$('campaign-list');list.replaceChildren();if(!data.campaigns.length)list.append(el('p','Нет кампаний'));for(const c of data.campaigns){const row=el('div');row.className='game-row';row.append(el('span',c.name+' · '+roles[c.role]+' · '+(c.waiting?'Ожидает принятия':'Ход '+c.revision)));const b=el('button','Открыть');b.onclick=()=>run(()=>open(c.id));row.append(b);list.append(row)}}
+async function list(){game=null;displayAuth();const data=await api('/campaigns');const list=$('campaign-list');list.replaceChildren();const campaigns=data.campaigns.filter(c=>c.mode===(soloMode?'solo':'cooperative'));if(!campaigns.length)list.append(el('p',soloMode?'Нет сохранённых игр':'Нет кампаний'));for(const c of campaigns){const row=el('div');row.className='game-row';row.append(el('span',c.name+' · '+roles[c.role]+' · '+(c.waiting?'Ожидает принятия':'Ход '+c.revision)));const b=el('button',soloMode?'Продолжить':'Открыть');b.onclick=()=>run(()=>open(c.id));row.append(b);list.append(row)}}
 async function open(id){game=await api('/campaigns/'+encodeURIComponent(id));render()}
 function inputField(name,label,value,min,max,body){const l=el('label',label);if(body)l.append(help(label,body));const i=el('input');i.name=name;i.type='number';i.step='any';if(value!==null)i.value=String(value);if(min!==undefined)i.min=min;if(max!==undefined)i.max=max;l.append(i);return l}
 function selectField(name,label,options){const l=el('label',label),s=el('select');s.name=name;for(const [v,t] of options){const o=el('option',t);o.value=v;s.append(o)}l.append(s);return [l,s]}
@@ -52,7 +55,7 @@ function render(){
  $('barrier').textContent=s.submitted?'Ваше решение сохранено. Ожидается партнёр.':s.finished?'Кампания завершена.':!s.office_active?'Полномочия прекращены.':'Ожидается ваше решение.';
  $('decision-info').textContent='Доступный ресурс: '+s.authority.staff_remaining+'. Все ограничения проверяет сервер.';
  if(game.deadline_expired&&!s.finished)$('barrier').textContent='Срок истёк. Согласуйте продление в полном штабе.';
- if(s.observation_only)$('barrier').textContent='Оба игрока утратили полномочия. Продолжить наблюдение можно в полном штабе.';
+ if(s.observation_only)$('barrier').textContent=(game.mode==='solo'?'Ваши полномочия прекращены.':'Оба игрока утратили полномочия.')+' Продолжить наблюдение можно в полном штабе.';
  const can=!s.submitted&&!s.finished&&s.office_active&&!game.deadline_expired;
  $('move-form').hidden=!can;$('retry').hidden=!p;
  const kpi=$('metrics');kpi.replaceChildren();
@@ -68,8 +71,8 @@ function render(){
 async function submitStored(body){const id=game.id;try{const receipt=await api('/campaigns/'+id+'/decisions',body);clearPending();await open(id);show(receipt.outcome==='PENDING'?'Решение сохранено. Ожидается партнёр.':'Ход исполнен.')}catch(e){if(e.status&&e.status<500&&e.status!==401&&e.status!==429){clearPending();$('retry').hidden=true}throw e}}
 $('auth-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);const u=await api('/'+ev.submitter.value,{login:f.get('login'),password:f.get('password')});login=u.login;ev.target.reset();await list();show('Вход выполнен')})};
 $('refresh-list').onclick=()=>run(list);
-$('logout').onclick=()=>run(async()=>{await api('/logout',{});for(const k of Object.keys(sessionStorage))if(k.startsWith(storageNamespace+':'+login+':')||k===storageNamespace+'-create:'+login)sessionStorage.removeItem(k);login=null;game=null;displayAuth();show('Вы вышли')});
-$('create-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);const values=Object.fromEntries(f);const key=storageNamespace+'-create:'+login;let p=null;try{p=JSON.parse(sessionStorage.getItem(key))}catch{}const request=p&&JSON.stringify(p.values)===JSON.stringify(values)?p.request:uuid();sessionStorage.setItem(key,JSON.stringify({values,request}));const c=await api('/campaigns',{request_id:request,...values});sessionStorage.removeItem(key);await open(c.id);show('Приглашение создано')})};
+$('logout').onclick=()=>run(async()=>{await api('/logout',{});for(const k of Object.keys(sessionStorage))if(k.startsWith(storageNamespace+':'+login+':')||k===storageNamespace+'-create:'+login||k===storageNamespace+'-create-solo:'+login)sessionStorage.removeItem(k);login=null;game=null;displayAuth();show('Вы вышли')});
+$('create-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);const values=Object.fromEntries(f);const key=storageNamespace+createKeySuffix+login;let p=null;try{p=JSON.parse(sessionStorage.getItem(key))}catch{}const request=p&&JSON.stringify(p.values)===JSON.stringify(values)?p.request:uuid();sessionStorage.setItem(key,JSON.stringify({values,request}));const c=await api(soloMode?'/solo':'/campaigns',{request_id:request,...values});sessionStorage.removeItem(key);await open(c.id);show(soloMode?'Игра начата.':'Приглашение создано')})};
 $('back').onclick=()=>run(list);
 $('refresh-game').onclick=()=>run(()=>open(game.id));
 $('accept').onclick=()=>run(async()=>{await api('/campaigns/'+game.id+'/accept',{});await open(game.id);show('Приглашение принято')});
