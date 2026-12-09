@@ -31,8 +31,9 @@ class FirmCapital:
     cash:float
     productive_assets:float
     supplier_cash:float
+    work_in_progress:float=0.
     def __post_init__(self):
-        for x in (self.cash,self.productive_assets,self.supplier_cash):nonnegative(x)
+        for x in (self.cash,self.productive_assets,self.supplier_cash,self.work_in_progress):nonnegative(x)
     def invest(self,requested,cash_buffer,capacity,installation_share):
         # Asset acquisition at actual paid cost; supplier receives cash.
         # Buffer protects debt service. Installation share is supplied by
@@ -40,7 +41,15 @@ class FirmCapital:
         if not 0<=nonnegative(installation_share)<=1:raise ValueError('installation share')
         paid=min(nonnegative(requested),max(0.,self.cash-nonnegative(cash_buffer)),nonnegative(capacity))
         installed=paid*installation_share
-        return replace(self,cash=self.cash-paid,productive_assets=self.productive_assets+installed,supplier_cash=self.supplier_cash+paid),{'paid':paid,'installed':installed,'work_in_progress':paid-installed}
+        return replace(self,cash=self.cash-paid,productive_assets=self.productive_assets+installed,supplier_cash=self.supplier_cash+paid,work_in_progress=self.work_in_progress+paid-installed),{'paid':paid,'installed':installed,'work_in_progress':paid-installed}
+
+    def commission(self,amount):
+        actual=min(nonnegative(amount),self.work_in_progress)
+        return replace(self,work_in_progress=self.work_in_progress-actual,productive_assets=self.productive_assets+actual),actual
+    def depreciate(self,fraction):
+        if not 0<=nonnegative(fraction)<=1:raise ValueError('depreciation fraction')
+        amount=self.productive_assets*fraction
+        return replace(self,productive_assets=self.productive_assets-amount),amount
 
 @dataclass(frozen=True)
 class Equity:
