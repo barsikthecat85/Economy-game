@@ -115,7 +115,7 @@ def build_app(dsn=None,origin=None,secure=None,base_path=None):
     @app.get(prefix+'/research18.css')
     def css():return FileResponse(ASSETS/'research18.css',media_type='text/css')
     @app.get(prefix+'/terminal18.css')
-    def terminal_css():return Response(CSS+RESPONSIVE17+'\n.cap-actual{color:#62d5a5}.cap-goal{color:#f5bd71}#network-context{padding:10px 0;border-bottom:1px solid var(--line)}',media_type='text/css')
+    def terminal_css():return Response(CSS+RESPONSIVE17+(ASSETS/'command21.css').read_text(encoding='utf-8')+'\n.cap-actual{color:#62d5a5}.cap-goal{color:#f5bd71}#network-context{padding:10px 0;border-bottom:1px solid var(--line)}',media_type='text/css')
     @app.get(prefix+'/terminal18.js')
     def terminal_js():return Response(JS+'\n'+(ASSETS/'terminal18.js').read_text(encoding='utf-8'),media_type='application/javascript')
     @app.get(prefix+'/healthz')

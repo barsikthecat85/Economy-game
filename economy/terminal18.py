@@ -6,6 +6,7 @@ from .terminal16_4d import LABELS as SUPPLY_LABELS
 from .structural_session16 import HELP as CAPITAL_HELP
 from .supply16_4d import HELP as SUPPLY_HELP
 from .integrated17 import HELP
+from .command21 import enhance
 
 def insert(page,key,title,body):
     marker=f'<section id="{key}"><h2>{e(title)}</h2>'
@@ -52,5 +53,7 @@ class CooperativeHeadquarters(Headquarters):
             # No fiscal/monetary decision controls and no deadline renewal needed.
             import re
             page=re.sub(r'<button id="network-renew"[^>]*>[^<]*</button>','',page)
+        if solo:
+            page=enhance(page,v,self.role,self.session.tape,self.revision,self.journal,not network.get('observation_only') and not network['submitted'] and not network['deadline_expired'])
         return page.replace('/terminal16.css','/terminal18.css').replace('/terminal16.js','/terminal18.js').replace(
             'Совместный исследовательский штаб 16','Совместный исследовательский штаб 18')
