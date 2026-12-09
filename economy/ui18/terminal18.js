@@ -33,6 +33,13 @@ if(form){sync();form.onsubmit=ev=>{
  try{sessionStorage.setItem(key,JSON.stringify(data));send(data)}catch{status('Локальное хранилище недоступно; отправка отменена.')}
 }}
 if(retry)retry.onclick=()=>{const p=pending();if(p)send(p)};
+const observe=document.getElementById('network-observe');
+if(observe){
+ let requestId=crypto.randomUUID();
+ observe.onclick=async()=>{if(busy)return;busy=true;observe.disabled=true;try{
+  await request('/campaigns/'+ctx.id+'/observe',{revision:ctx.revision,request_id:requestId});reload()
+ }catch(e){status(e.message);busy=false;observe.disabled=false;if(e.code===409)status('Ход уже изменился или недоступен. Обновите состояние.')}};
+}
 const renew=document.getElementById('network-renew');
 if(renew)renew.onclick=async()=>{if(busy)return;busy=true;renew.disabled=true;try{await request('/campaigns/'+ctx.id+'/renew',{revision:ctx.revision,deadline:ctx.decision_until});reload()}catch(e){status(e.message);busy=false;renew.disabled=false}};
 request('/me').then(u=>{key='economy-r18:'+u.login+':'+ctx.id;sync()}).catch(e=>status(e.message));

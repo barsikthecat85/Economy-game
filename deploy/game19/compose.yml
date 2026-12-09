@@ -1,0 +1,52 @@
+# Isolated beta project; use a distinct project and HTTPS hostname.
+name: economy-game19-beta
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_DB: economy_research18
+      POSTGRES_USER: economy_beta
+      POSTGRES_PASSWORD: ${GAME19_DB_PASSWORD:?generate a dedicated password}
+    volumes:
+      - beta_pg:/var/lib/postgresql/data
+    networks: [private]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U economy_beta -d economy_research18"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    mem_limit: 512m
+    cpus: 1.0
+  app:
+    build:
+      context: ../..
+      dockerfile: deploy/game19/Dockerfile
+    environment:
+      ECONOMY_RESEARCH18_DSN: "host=db port=5432 dbname=economy_research18 user=economy_beta password=${GAME19_DB_PASSWORD:?generate a dedicated password}"
+      ECONOMY_RESEARCH18_ORIGIN: "${GAME19_ORIGIN:?dedicated HTTPS origin required}"
+      ECONOMY_DB_CONCURRENCY: "3"
+    depends_on:
+      db:
+        condition: service_healthy
+    networks: [private]
+    ports:
+      - "127.0.0.1:8796:8796"
+    read_only: true
+    tmpfs:
+      - /tmp:size=32m,mode=1777
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    restart: unless-stopped
+    mem_limit: 768m
+    cpus: 1.0
+    healthcheck:
+      test: ["CMD", "python", "-c", "import os,urllib.request; from urllib.parse import urlsplit; h=urlsplit(os.environ['ECONOMY_RESEARCH18_ORIGIN']).hostname; r=urllib.request.Request('http://127.0.0.1:8796/healthz',headers={'Host':h}); assert urllib.request.urlopen(r,timeout=4).status==200"]
+      interval: 30s
+      timeout: 6s
+      retries: 3
+networks:
+  private:
+    driver: bridge
+volumes:
+  beta_pg:

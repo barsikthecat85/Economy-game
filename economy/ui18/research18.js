@@ -48,6 +48,7 @@ function render(){
  $('barrier').textContent=s.submitted?'Ваше решение сохранено. Ожидается партнёр.':s.finished?'Кампания завершена.':!s.office_active?'Полномочия прекращены.':'Ожидается ваше решение.';
  $('decision-info').textContent='Доступный ресурс: '+s.authority.staff_remaining+'. Все ограничения проверяет сервер.';
  if(game.deadline_expired&&!s.finished)$('barrier').textContent='Срок истёк. Согласуйте продление в полном штабе.';
+ if(s.observation_only)$('barrier').textContent='Оба игрока утратили полномочия. Продолжить наблюдение можно в полном штабе.';
  const can=!s.submitted&&!s.finished&&s.office_active&&!game.deadline_expired;
  $('move-form').hidden=!can;$('retry').hidden=!p;
  const kpi=$('metrics');kpi.replaceChildren();

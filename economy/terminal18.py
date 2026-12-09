@@ -40,5 +40,12 @@ class CooperativeHeadquarters(Headquarters):
         for k,(title,heading,fields) in GROUPS.items():
             body=panel('game17-'+k,heading,fields,HELP,data,stamp(report)+' · ВВП: '+gdp['period'])
             page=insert(page,k,title,body)
+        if network.get('observation_only'):
+            explanation=info('Режим наблюдения','Полномочия обоих игроков прекращены. Следующий ход выполняется без ваших решений, с обычными автоматическими действиями институтов. Один запрос — один ход.')
+            page=page.replace('<p id="network-barrier">Полномочия прекращены.</p>','<p id="network-barrier">Оба игрока утратили полномочия. Доступно наблюдение.</p>')
+            page=page.replace('<p id="network-message"', '<button id="network-observe" type="button">Следующий ход наблюдения</button>'+explanation+'<p id="network-message"')
+            # No fiscal/monetary decision controls and no deadline renewal needed.
+            import re
+            page=re.sub(r'<button id="network-renew"[^>]*>[^<]*</button>','',page)
         return page.replace('/terminal16.css','/terminal18.css').replace('/terminal16.js','/terminal18.js').replace(
             'Совместный исследовательский штаб 16','Совместный исследовательский штаб 18')

@@ -4,6 +4,8 @@ No legacy DB, schema, credentials, or deployment integration. Every mutation
 runs under a PostgreSQL transaction; campaign row locks arbitrate processes.
 """
 from contextlib import contextmanager
+from copy import copy,deepcopy
+from threading import RLock
 from pathlib import Path
 from secrets import randbits
 from hmac import compare_digest
@@ -11,7 +13,7 @@ from uuid import UUID
 import os
 from psycopg.conninfo import conninfo_to_dict
 from .persistence import DB, LOGIN, token, valid_token, digest as token_digest, password_hash, password_ok
-from .saves18 import Campaign, restore_private, digest, canonical, parse_move, VERSION, ROLES, MAX_STEPS
+from .saves18 import Campaign, restore_private, digest, canonical, parse_move, VERSION, ROLES, MAX_STEPS, verify_engine
 from .macro_lab import SCENARIOS
 from .headquarters15 import known_targets
 from .checkpoints18 import INTERVAL, make_checkpoint, restore_with_fallback
@@ -39,6 +41,7 @@ class ResearchDB(DB):
         if cfg.get('dbname') not in DATABASES:raise ValueError('dedicated research database required')
         self.database=cfg['dbname']
         super().__init__(dsn)
+        self._cache_lock=RLock();self._cache=None
     @contextmanager
     def tx(self,require_schema=True):
         with super().tx() as c:
@@ -194,12 +197,32 @@ class ResearchDB(DB):
             if row['renew_cb'] and row['renew_fin']:
                 c.execute('UPDATE r18_lifecycle SET decision_until=clock_timestamp()+%s,renew_cb=false,renew_fin=false WHERE campaign_id=%s',(self.duration(x),key))
             return self.summary(self.member(c,key,uid),uid)
+    @staticmethod
+    def _clone(x):
+        # A detached snapshot. Never return the cached mutable session.
+        y=copy(x);y._lock=RLock();y.session=deepcopy(x.session)
+        y.history=deepcopy(x.history);y.pending=deepcopy(x.pending);y.players=dict(x.players)
+        return y
+    def _remember(self,key,raw,x):
+        # One entry per store instance. The exact persisted envelope is the
+        # key, not revision alone (pending moves share a revision). A failed
+        # transaction cannot publish a different envelope to another reader.
+        snapshot=self._clone(x)
+        with self._cache_lock:self._cache=(key,raw,snapshot)
     def load(self,c,row):
         if row['accepted_at'] is None or row['envelope'] is None:raise Conflict('waiting for partner')
-        ck=c.execute('SELECT packed FROM r18_checkpoints WHERE campaign_id=%s AND revision<=%s',(row['id'],row['revision'])).fetchone()
-        try:x=restore_with_fallback(row['envelope'],ck['packed'] if ck else None)
-        except (ValueError,TypeError,KeyError,OverflowError) as exc:raise Unavailable('invalid private save') from exc
-        if x.revision!=row['revision'] or x.seed!=row['seed'] or x.scenario!=row['scenario'] or x.players!=self.members(c,row['id']):
+        raw=row['envelope'];key=row['id']
+        with self._cache_lock:cached=self._cache
+        try:
+            if cached is not None and cached[0]==key and cached[1]==raw:
+                if verify_engine()!=cached[2].source:raise ValueError('manifest mismatch')
+                x=self._clone(cached[2])
+            else:
+                ck=c.execute('SELECT packed FROM r18_checkpoints WHERE campaign_id=%s AND revision<=%s',(key,row['revision'])).fetchone()
+                x=restore_with_fallback(raw,ck['packed'] if ck else None)
+                self._remember(key,raw,x)
+        except (ValueError,TypeError,KeyError,OverflowError,RecursionError) as exc:raise Unavailable('invalid private save') from exc
+        if x.revision!=row['revision'] or x.seed!=row['seed'] or x.scenario!=row['scenario'] or x.players!=self.members(c,key):
             raise Unavailable('save metadata mismatch')
         return x
     def view(self,uid,key):
@@ -209,6 +232,7 @@ class ResearchDB(DB):
             if out['waiting']:return out
             x=self.load(c,row);role=row['role']
             v=x.public_view(uid,role)
+            v['observation_only']=not x._active() and not x.session.finished()
             full=x.session.view();help=full['context_help']
             v['context_help']={'actions':{k:t for k,t in help['actions'].items() if t['role']==role},'metrics':help['metrics']}
             v['targets']=known_targets(x.session,full,role)
@@ -238,17 +262,39 @@ class ResearchDB(DB):
             x=self.load(c,row)
             if role not in x._active() or x.session.finished():raise Conflict('office unavailable')
             outcome=x.submit(uid,role,revision,move)
-            raw=x.export_private()
-            c.execute('UPDATE r18_campaigns SET envelope=%s,revision=%s,updated_at=now() WHERE id=%s',(raw,x.revision,key))
-            if outcome=='COMMITTED':
-                c.execute('UPDATE r18_lifecycle SET decision_until=clock_timestamp()+%s,renew_cb=false,renew_fin=false WHERE campaign_id=%s',(self.duration(x),key))
-                if x.revision%INTERVAL==0:
-                    try:packed=make_checkpoint(x)
-                    except (ValueError,TypeError,OverflowError,RecursionError):LOG.warning('Checkpoint not created; journal retained')
-                    else:c.execute('INSERT INTO r18_checkpoints(campaign_id,revision,packed) VALUES(%s,%s,%s) ON CONFLICT(campaign_id) DO UPDATE SET revision=excluded.revision,packed=excluded.packed,created_at=now()',(key,x.revision,packed))
-            c.execute("""INSERT INTO r18_receipts(campaign_id,role,request_key,request_hash,revision,result_revision,outcome)
-                 VALUES(%s,%s,%s,%s,%s,%s,%s)""",(key,role,request,fingerprint,revision,x.revision,outcome))
-            return {'revision':revision,'result_revision':x.revision,'outcome':outcome}
+            return self._persist_receipt(c,key,role,request,revision,fingerprint,x,outcome)
+
+    def observe(self,uid,key,request,revision):
+        """One explicit spectator step only after both offices have departed."""
+        request_key(request)
+        if type(revision) is not int or not 0<=revision<MAX_STEPS:raise ValueError('invalid revision')
+        fingerprint=digest({'revision':revision,'operation':'observe'})
+        with self.tx() as c:
+            row=self.member(c,key,uid,True);role=row['role']
+            receipt=c.execute("""SELECT request_hash,revision,result_revision,outcome FROM r18_receipts
+                 WHERE campaign_id=%s AND role=%s AND request_key=%s""",(key,role,request)).fetchone()
+            if receipt:
+                if not compare_digest(receipt['request_hash'],fingerprint):raise Conflict('request key reused')
+                return {k:receipt[k] for k in ('revision','result_revision','outcome')}
+            if row['revision']!=revision:raise Conflict('stale revision')
+            x=self.load(c,row)
+            if x._active() or x.pending or x.session.finished():raise Conflict('observation unavailable')
+            x.advance_departed(revision)
+            return self._persist_receipt(c,key,role,request,revision,fingerprint,x,'COMMITTED')
+
+    def _persist_receipt(self,c,key,role,request,revision,fingerprint,x,outcome):
+        raw=x.export_private()
+        c.execute('UPDATE r18_campaigns SET envelope=%s,revision=%s,updated_at=now() WHERE id=%s',(raw,x.revision,key))
+        if outcome=='COMMITTED':
+            c.execute('UPDATE r18_lifecycle SET decision_until=clock_timestamp()+%s,renew_cb=false,renew_fin=false WHERE campaign_id=%s',(self.duration(x),key))
+            if x.revision%INTERVAL==0:
+                try:packed=make_checkpoint(x)
+                except (ValueError,TypeError,OverflowError,RecursionError):LOG.warning('Checkpoint not created; journal retained')
+                else:c.execute('INSERT INTO r18_checkpoints(campaign_id,revision,packed) VALUES(%s,%s,%s) ON CONFLICT(campaign_id) DO UPDATE SET revision=excluded.revision,packed=excluded.packed,created_at=now()',(key,x.revision,packed))
+        c.execute("""INSERT INTO r18_receipts(campaign_id,role,request_key,request_hash,revision,result_revision,outcome)
+             VALUES(%s,%s,%s,%s,%s,%s,%s)""",(key,role,request,fingerprint,revision,x.revision,outcome))
+        self._remember(key,raw,x)
+        return {'revision':revision,'result_revision':x.revision,'outcome':outcome}
 
 if __name__=='__main__':
     import argparse
