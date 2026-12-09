@@ -4,10 +4,12 @@ from psycopg.conninfo import conninfo_to_dict
 from playwright.sync_api import sync_playwright,expect
 from economy.storage18 import ResearchDB
 
-URL='http://127.0.0.1:8796'
+ORIGIN=os.environ.get('GAME191_BROWSER_ORIGIN','http://127.0.0.1:8796')
+PREFIX=os.environ.get('GAME191_BROWSER_PREFIX','')
+URL=ORIGIN+PREFIX
 DSN=os.environ['ECONOMY_RESEARCH18_TEST_DSN']
 def start():
-    env={**os.environ,'ECONOMY_RESEARCH18_DSN':DSN,'ECONOMY_RESEARCH18_ORIGIN':URL}
+    env={**os.environ,'ECONOMY_RESEARCH18_DSN':DSN,'ECONOMY_RESEARCH18_ORIGIN':ORIGIN,'ECONOMY_RESEARCH18_PREFIX':PREFIX}
     proc=subprocess.Popen([sys.executable,'-m','uvicorn','economy.server18:factory','--factory','--host','127.0.0.1','--port','8796'],env=env)
     try:
         for _ in range(100):
@@ -41,10 +43,18 @@ def run():
             desktop=browser.new_context(viewport={'width':1440,'height':900})
             mobile=browser.new_context(viewport={'width':390,'height':844})
             a=desktop.new_page();b=mobile.new_page();errors=[]
+            requests=[]
             for p in (a,b):
+                p.on('request',lambda req:requests.append((req.url,req.resource_type)))
                 p.on('pageerror',lambda e:errors.append(str(e)))
                 p.goto(URL)
             auth(a,'browser18_cb');auth(b,'browser18_fin')
+            if PREFIX:
+                for context in (desktop,mobile):
+                    cookies=context.cookies(URL+'/')
+                    assert any(c['name']=='economy_research18_v2' and c['path']==PREFIX+'/' and c['httpOnly'] for c in cookies)
+                    assert not any(c['name']=='economy_research18_v2' for c in context.cookies(ORIGIN+'/'))
+                assert a.url==URL+'/' and b.url==URL+'/'
             a.locator('#create-form input[name=name]').fill('Совместная кампания')
             a.locator('#create-form input[name=partner_login]').fill('browser18_fin')
             a.locator('#create-form select[name=scenario]').select_option('credit_crisis')
@@ -103,7 +113,7 @@ def run():
             expect(b.locator('#turn')).to_contain_text('Ход 1')
             desktop.close()
             fresh=browser.new_context(viewport={'width':1440,'height':900})
-            a2=fresh.new_page();a2.on('pageerror',lambda e:errors.append(str(e)));a2.goto(URL)
+            a2=fresh.new_page();a2.on('request',lambda req:requests.append((req.url,req.resource_type)));a2.on('pageerror',lambda e:errors.append(str(e)));a2.goto(URL)
             auth(a2,'browser18_cb','Войти');open_first(a2)
             expect(a2.locator('#turn')).to_contain_text('Ход 1')
             for p in (a2,b):
@@ -162,6 +172,17 @@ def run():
             a2.get_by_role('button',name='Обновить состояние').click()
             expect(a2.locator('#network-context')).to_contain_text('Ход 2')
             expect(a2.locator('#network-barrier')).not_to_contain_text('Срок истёк')
+            if PREFIX:
+                for url,kind in requests:
+                    if kind in ('document','script','stylesheet','fetch','xhr'):
+                        assert url==URL or url.startswith(URL+'/'),(kind,url)
+                a2.get_by_role('link',name='К списку кампаний').click()
+                expect(a2.locator('#lobby')).to_be_visible()
+                assert a2.url==URL+'/'
+                a2.get_by_role('button',name='Выйти',exact=True).click()
+                expect(a2.locator('#auth')).to_be_visible()
+                assert not any(c['name']=='economy_research18_v2' for c in fresh.cookies(URL+'/'))
+                print('GAME191 PREFIX BROWSER PASS: all requests confined to /economy/, cookie scope, logout and return link')
             assert not errors,errors
             browser.close()
         print('GAME18 BROWSER PASS: two accounts, desktop/mobile, invitation, lost response, idempotent retry, one crisis turn, restart, reconnect, complete GAME-18 terminal and 41 information icons, chart legend and deadline consent')

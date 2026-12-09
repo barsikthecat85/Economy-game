@@ -1,4 +1,8 @@
 'use strict';
+// Both root and /economy/ mounts derive the fixed API base from this script URL.
+const mountPath=new URL(document.currentScript.src).pathname.replace(/\/research18\.js$/,'');
+const apiBase=mountPath+'/api/v2';
+const storageNamespace=mountPath?'economy-r18-economy':'economy-r18';
 const $=id=>document.getElementById(id);
 let login=null,game=null,busy=false,helpSource=null;
 const roles={cb:'Председатель ЦБ',fin:'Министр финансов'};
@@ -13,13 +17,13 @@ $('help-close').onclick=()=>$('help').close();$('help').onclose=()=>helpSource?.
 async function api(path,body){
  const opts={credentials:'same-origin',cache:'no-store'};
  if(body!==undefined){opts.method='POST';opts.headers={'Content-Type':'application/json','X-Economy-Action':'1'};opts.body=JSON.stringify(body)}
- let r;try{r=await fetch('/api/v2'+path,opts)}catch{throw new Error('Связь потеряна. Повторите запрос.')}if(!r.ok){const e=new Error('Ошибка '+r.status);e.status=r.status;try{e.message=(await r.json()).detail||e.message}catch{}throw e}
+ let r;try{r=await fetch(apiBase+path,opts)}catch{throw new Error('Связь потеряна. Повторите запрос.')}if(!r.ok){const e=new Error('Ошибка '+r.status);e.status=r.status;try{e.message=(await r.json()).detail||e.message}catch{}throw e}
  return r.status===204?null:r.json();
 }
 async function run(fn){if(busy)return;busy=true;const controls=Array.from(document.querySelectorAll('button:not(:disabled)'));controls.forEach(e=>e.disabled=true);document.querySelector('main').setAttribute('aria-busy','true');try{await fn()}catch(e){show(e.message||'Ошибка связи');if(e.status===401){login=null;game=null;displayAuth()}}finally{controls.forEach(e=>{if(e.isConnected)e.disabled=false});busy=false;document.querySelector('main').setAttribute('aria-busy','false')}}
 function displayAuth(){ $('identity').textContent=login||'';$('auth').hidden=!!login;$('lobby').hidden=!login;$('game').hidden=true }
 function uuid(){return crypto.randomUUID()}
-function pendingKey(){return 'economy-r18:'+login+':'+game.id}
+function pendingKey(){return storageNamespace+':'+login+':'+game.id}
 function readPending(){try{return JSON.parse(sessionStorage.getItem(pendingKey()))}catch{return null}}
 function storePending(body){sessionStorage.setItem(pendingKey(),JSON.stringify(body))}
 function clearPending(){sessionStorage.removeItem(pendingKey())}
@@ -40,7 +44,7 @@ function render(){
  $('lobby').hidden=true;$('game').hidden=false;$('game-title').textContent=game.name;$('role').textContent=roles[game.role];$('turn').textContent='Ход '+game.revision;
  const invitations={PENDING:'Ожидание согласия приглашённого игрока',DECLINED:'Приглашение отклонено',CANCELLED:'Приглашение отменено',EXPIRED:'Срок приглашения истёк'};
  $('accept').hidden=game.invite_status!=='PENDING'||game.owner;$('decline').hidden=game.invite_status!=='PENDING'||game.owner;$('cancel-invite').hidden=game.invite_status!=='PENDING'||!game.owner;
- $('terminal-link').hidden=game.waiting;$('terminal-link').href='/api/v2/campaigns/'+encodeURIComponent(game.id)+'/terminal';
+ $('terminal-link').hidden=game.waiting;$('terminal-link').href=apiBase+'/campaigns/'+encodeURIComponent(game.id)+'/terminal';
  $('active').hidden=game.waiting;$('barrier').textContent=game.waiting?invitations[game.invite_status]||'Ожидание':'';
  if(game.waiting)return;
  const s=game.state, p=readPending();
@@ -64,8 +68,8 @@ function render(){
 async function submitStored(body){const id=game.id;try{const receipt=await api('/campaigns/'+id+'/decisions',body);clearPending();await open(id);show(receipt.outcome==='PENDING'?'Решение сохранено. Ожидается партнёр.':'Ход исполнен.')}catch(e){if(e.status&&e.status<500&&e.status!==401&&e.status!==429){clearPending();$('retry').hidden=true}throw e}}
 $('auth-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);const u=await api('/'+ev.submitter.value,{login:f.get('login'),password:f.get('password')});login=u.login;ev.target.reset();await list();show('Вход выполнен')})};
 $('refresh-list').onclick=()=>run(list);
-$('logout').onclick=()=>run(async()=>{await api('/logout',{});for(const k of Object.keys(sessionStorage))if(k.startsWith('economy-r18:'+login+':')||k==='economy-r18-create:'+login)sessionStorage.removeItem(k);login=null;game=null;displayAuth();show('Вы вышли')});
-$('create-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);const values=Object.fromEntries(f);const key='economy-r18-create:'+login;let p=null;try{p=JSON.parse(sessionStorage.getItem(key))}catch{}const request=p&&JSON.stringify(p.values)===JSON.stringify(values)?p.request:uuid();sessionStorage.setItem(key,JSON.stringify({values,request}));const c=await api('/campaigns',{request_id:request,...values});sessionStorage.removeItem(key);await open(c.id);show('Приглашение создано')})};
+$('logout').onclick=()=>run(async()=>{await api('/logout',{});for(const k of Object.keys(sessionStorage))if(k.startsWith(storageNamespace+':'+login+':')||k===storageNamespace+'-create:'+login)sessionStorage.removeItem(k);login=null;game=null;displayAuth();show('Вы вышли')});
+$('create-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);const values=Object.fromEntries(f);const key=storageNamespace+'-create:'+login;let p=null;try{p=JSON.parse(sessionStorage.getItem(key))}catch{}const request=p&&JSON.stringify(p.values)===JSON.stringify(values)?p.request:uuid();sessionStorage.setItem(key,JSON.stringify({values,request}));const c=await api('/campaigns',{request_id:request,...values});sessionStorage.removeItem(key);await open(c.id);show('Приглашение создано')})};
 $('back').onclick=()=>run(list);
 $('refresh-game').onclick=()=>run(()=>open(game.id));
 $('accept').onclick=()=>run(async()=>{await api('/campaigns/'+game.id+'/accept',{});await open(game.id);show('Приглашение принято')});

@@ -1,5 +1,8 @@
 // Network adapter for the existing GAME-15 terminal; no economic logic.
 (()=>{
+const mountPath=new URL(document.currentScript.src).pathname.replace(/\/terminal18\.js$/,'');
+const apiBase=mountPath+'/api/v2';
+const storageNamespace=mountPath?'economy-r18-economy':'economy-r18';
 const root=document.getElementById('network-context');
 if(!root)return;
 const ctx=JSON.parse(root.dataset.context), message=document.getElementById('network-message'),form=document.getElementById('network-form'),retry=document.getElementById('network-retry');
@@ -8,7 +11,7 @@ function status(s){message.textContent=s}
 async function request(path,data){
  const opts={credentials:'same-origin',cache:'no-store'};
  if(data!==undefined){opts.method='POST';opts.headers={'Content-Type':'application/json','X-Economy-Action':'1'};opts.body=JSON.stringify(data)}
- let response;try{response=await fetch('/api/v2'+path,opts)}catch{throw new Error('Связь потеряна. Повторите отправку.')}
+ let response;try{response=await fetch(apiBase+path,opts)}catch{throw new Error('Связь потеряна. Повторите отправку.')}
  if(!response.ok){const e=new Error('Запрос отклонён: '+response.status);e.code=response.status;throw e}
  return response.json();
 }
@@ -42,5 +45,5 @@ if(observe){
 }
 const renew=document.getElementById('network-renew');
 if(renew)renew.onclick=async()=>{if(busy)return;busy=true;renew.disabled=true;try{await request('/campaigns/'+ctx.id+'/renew',{revision:ctx.revision,deadline:ctx.decision_until});reload()}catch(e){status(e.message);busy=false;renew.disabled=false}};
-request('/me').then(u=>{key='economy-r18:'+u.login+':'+ctx.id;sync()}).catch(e=>status(e.message));
+request('/me').then(u=>{key=storageNamespace+':'+u.login+':'+ctx.id;sync()}).catch(e=>status(e.message));
 })();
