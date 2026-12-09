@@ -1,7 +1,7 @@
 """Browser acceptance for isolated GAME-15, no DB or deployment."""
 import subprocess,sys,time,socket
 from urllib.request import urlopen
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import sync_playwright, expect
 
 def run(role,port,browser):
     proc=subprocess.Popen([sys.executable,'-m','economy.headquarters15','--role',role,'--port',str(port)])
@@ -38,12 +38,18 @@ def run(role,port,browser):
             page.set_viewport_size({'width':width,'height':844})
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth+1')
         page.locator('nav a[href="#market"]').click()
-        if page.locator('[data-series]').count():
-            box=page.locator('[data-series]').first
+        expect(page.locator('[data-series]')).to_have_count(3)
+        for box in page.locator('[data-series]').all():
             name=box.get_attribute('data-series')
+            group=page.locator('#series-'+name)
+            expect(group).to_be_visible()
             box.uncheck()
-            assert not page.locator('#series-'+name).is_visible()
+            expect(group).to_have_css('display','none')
+            expect(group).to_be_hidden()
             box.check()
+            expect(group).to_be_visible()
+            expect(group).to_have_attribute('aria-hidden','false')
+        print('GAME15 '+role+' desktop/mobile/legend PASS')
         assert not errors,errors
         page.close()
     finally:
