@@ -1,7 +1,7 @@
 """GAME-15 local interactive research headquarters. Never mounted by production."""
 from copy import deepcopy
 from dataclasses import replace
-from datetime import date
+from datetime import date, timedelta
 from html import escape
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from math import isfinite
@@ -9,7 +9,7 @@ from secrets import token_urlsafe, compare_digest
 from urllib.parse import parse_qs, urlsplit
 from .game14 import AdvisorSession
 from .game12 import SECTOR_MAP
-from .calendar_lab import CBAction, FinAction, meetings
+from .calendar_lab import CBAction, FinAction, meetings, next_month, _config, END
 from .authority12 import Order
 from .core import Fin
 
@@ -42,7 +42,7 @@ LABEL={'announced_rate':'Ключевая ставка, %','usd_indicative':'USD
 'external_crisis_notice':'Сообщение о кризисе','total_return_index':'Индекс полной доходности','issued_proceeds':'Первичные размещения',
 'new_shares':'Новые акции','listed_count':'Листингованные группы','debt':'Долг, трлн ₽','cash':'Деньги, трлн ₽',
 'ebitda':'EBITDA за год, трлн ₽','equity':'Капитал, трлн ₽','rwa':'Активы с учётом риска, трлн ₽','fund':'ФНБ, трлн ₽',
-'status':'Статус','name':'Группа','kind':'Инструмент / публикация','date':'Дата','due':'Дата рассмотрения / публикации','origin':'Источник','period':'Отчётный период','value':'Опубликованное значение','target':'Объект','amount':'Заявленный объём','submitted':'Подано','executed':'Исполнено','package_period':'Период пакета','role':'Ведомство','actions':'Заявки','next_date':'Следующий ход','rate':'Ставка, %','metric_label':'Показатель','department':'Департамент','reason':'Обоснование','action':'Решение','unit':'Единица','as_of':'Дата рекомендации','goal':'Цель','workers':'Работающие','pensioners':'Пенсионеры','savers':'Вкладчики','borrowers':'Заёмщики','equity_households':'Домохозяйства с акциями','retail':'Частные инвесторы','funds':'Фонды','other':'Прочие','deposits':'Депозиты','ofz':'ОФЗ','corporate':'Корпоративные облигации','equities':'Акции','population_weights':'Вес групп населения','asset_weights':'Вес групп инвесторов','rating':'Модельный рейтинг','real_income':'Реальный доход, модельный показатель','unemployment':'Безработица, %',
+'status':'Статус','name':'Группа','kind':'Инструмент / публикация','date':'Дата','due':'Дата рассмотрения / публикации','origin':'Источник','period':'Отчётный период','value':'Опубликованное значение','target':'Объект','amount':'Заявленный объём','submitted':'Подано','executed':'Исполнено','package_period':'Период пакета','role':'Ведомство','actions':'Заявки','next_date':'Следующий ход','fiscal_changes':'Поправки к бюджету','rate':'Ставка, %','metric_label':'Показатель','department':'Департамент','reason':'Обоснование','action':'Решение','unit':'Единица','as_of':'Дата рекомендации','goal':'Цель','workers':'Работающие','pensioners':'Пенсионеры','savers':'Вкладчики','borrowers':'Заёмщики','equity_households':'Домохозяйства с акциями','retail':'Частные инвесторы','funds':'Фонды','other':'Прочие','deposits':'Депозиты','ofz':'ОФЗ','corporate':'Корпоративные облигации','equities':'Акции','population_weights':'Вес групп населения','asset_weights':'Вес групп инвесторов','rating':'Модельный рейтинг','real_income':'Реальный доход, модельный показатель','unemployment':'Безработица, %',
 'cb_fx':'Валютный резерв ЦБ','fin_fx':'Валютный резерв Минфина','fin_rub':'Рублёвый резерв Минфина',
 'severe_conflict_active':'Масштабная эскалация','secondary_turnover':'Вторичный оборот',
 'daily_auction_gross':'Предварительные аукционы ОФЗ','treasury_escrow':'Расчётный счёт казначейства'}
@@ -65,7 +65,9 @@ EXTRA={'announced_rate':'Объявленная годовая ставка ЦБ
 'unemployment':'Модельная доля безработных, %.'}
 def e(x):return escape(str(x),quote=True)
 def label(k):return LABEL.get(k,str(k).replace('_',' '))
+STATUS={'PENDING':'На рассмотрении','EXECUTED':'Исполнено','REJECTED':'Отклонено','PARTIAL':'Частично исполнено','MONTHLY_PROPOSAL':'В месячном пакете','PACKAGE_APPROVED':'Пакет согласован','PACKAGE_REJECTED':'Пакет отклонён','SUPERSEDED':'Заменено','active':'Действует','watch':'Под наблюдением','resolution':'Оздоровление','failed':'Несостоятельность'}
 def fmt(x):
+    if isinstance(x,str):return STATUS.get(x,x)
     if x is None:return 'Нет данных'
     if isinstance(x,bool):return 'Да' if x else 'Нет'
     if isinstance(x,float):return f'{x:,.3f}'.replace(',',' ').rstrip('0').rstrip('.')
@@ -206,9 +208,10 @@ class Headquarters:
         candidate=deepcopy(x)
         candidate.step(cb,fin,orders=tuple(orders))
         self.session=candidate;self.revision+=1;self.npc_fin_period=npc_fin_period
-        self.journal.append({'date':v['date'],'role':ROLE[role],'rate':cb.rate if role=='cb' else None,'actions':', '.join(o.kind for o in orders) or 'Нет заявок','next_date':candidate.day.isoformat()})
+        self.journal.append({'date':v['date'],'role':ROLE[role],'rate':cb.rate if role=='cb' else None,'actions':', '.join(v['context_help']['actions'][o.kind]['label'] for o in orders) or 'Нет заявок','fiscal_changes':changes if role=='fin' else {},'next_date':candidate.day.isoformat()})
     def page(self,error=False):
         x=self.session;v=x.view();role=self.role;h=v['context_help']['metrics'];a=v['authority'];ad=v['advisors'];cap=v['capitalization'];soc=v['society'];market=v['indicative_market']
+        departed=x.state.institutions.cb_departed if role=='cb' else x.state.institutions.fin_departed
         titles=[('overview','Рабочий стол'),('decision','Решения'),('calendar','Календарь'),('news','Новости'),('market','Рынки'),('society','Общество'),('banks','Банки и компании'),('fiscal','Бюджет и операции'),('advisors','Департаменты'),('crisis','Кризис'),('journal','Журнал')]
         pubs=v['publications'];latest={p['kind']:p for p in pubs}
         cards=[('announced_rate',v['announced_rate'],'Объявлено'),('usd_indicative',v['usd_indicative'],'Индикативно'),('stock_index',market['stock_index'],'Индикативно'),('yield_10y',market['yield_10y'],'Индикативно'),('capitalization_gdp_pct',cap['capitalization_gdp_pct'],'Модельный ВВП'),('risk_appetite',soc['risk_appetite'],'Игровая оценка')]
@@ -218,10 +221,10 @@ class Headquarters:
         overview+='<div class="split"><article><h3>Состояние штаба</h3>'+value({'staff_remaining':a['staff_remaining'][role],'next_date':v['next_date'],'target_gap_pp':cap['target_gap_pp']},h)+'</article><article><h3>Последние сообщения</h3>'+''.join('<p>'+e(n['title'])+'</p>' for n in v['news'][-3:])+'</article></div>'
         tools={k:t for k,t in v['context_help']['actions'].items() if t['role']==role}
         fields=''
-        if role=='cb' and (v['meeting'] or v['emergency_available']):
+        if role=='cb' and not departed and (v['meeting'] or v['emergency_available']):
             fields='<label>Предложение по ставке, % '+help_for('announced_rate',h)+'<input name="rate" type="number" min="1" max="35" step="any" placeholder="Без изменения"></label>'
             if not v['meeting']:fields+='<label><input type="checkbox" name="emergency" value="yes"> Внеочередное заседание '+info('Внеочередное заседание','Доступно только в кризис, требует предложения ставки и решения совета.')+'</label>'
-        if role=='fin':
+        if role=='fin' and not departed:
             fields='<details><summary>Налоговые и бюджетные поправки</summary><div class="formgrid">'+''.join(f'<label>{e(n)}'+info(n,'Изменение месячного пакета, требует согласования; пустое поле сохраняет прежнюю заявку.')+f'<input type="number" step="any" min="{lo}" max="{hi}" name="{k}" placeholder="{e(fmt(getattr(x.fin_proposal,k)))}"></label>' for k,(n,lo,hi) in FIN.items())+'</div></details>'
         opts='<option value="">Не подавать заявку</option>'+''.join(f'<option value="{e(k)}" data-target="{e(t["target"])}" data-min="{t["min"]}" data-max="{t["max"]}" data-help="{e(t["help"])}" data-cost="{t["staff_cost"]}" data-delay="{t["review_days"]}">{e(t["label"])}</option>' for k,t in tools.items())
         target_options=known_targets(x,v,role)
@@ -230,8 +233,9 @@ class Headquarters:
         decision='<p>Выберите до трёх заявок. Переход выполняется ядром; расходы команды и полномочия проверяются сервером.</p>'
         if v['finished']:decision+='<p>Кампания завершена.</p>'
         else:
+            if departed:decision+='<p class="alert">Полномочия прекращены. Можно наблюдать за дальнейшим ходом кампании, но не подавать заявки.</p>'
             decision+=f'<form method="post" action="/turn"><input type="hidden" name="token" value="{e(self.token)}"><input type="hidden" name="revision" value="{self.revision}">'+fields
-            for i in range(3):
+            for i in range(0 if departed else 3):
                 decision+=f'<div class="formgrid slot"><label>Инструмент {i+1}<select name="kind{i}">{opts}</select></label><label>Объём<input name="amount{i}" type="number" step="any" value="0"></label><label>Объект<select name="target{i}">{targets}</select></label><div class="slot-help"><details class="help"><summary aria-label="Справка выбранного инструмента">ⓘ</summary><div role="note">Выберите инструмент.</div></details><small>Выберите инструмент.</small></div></div>'
             decision+='<button type="submit">Применить решения и завершить ход</button></form>'
         decision+='<details><summary>Справочник инструментов и полномочий</summary>'+''.join('<p><b>'+e(t['label'])+'</b>'+info(t['label'],t['help'])+f' <small>Ресурс {t["staff_cost"]}; рассмотрение {t["review_days"]} дн.</small></p>' for t in tools.values())+'</details>'
@@ -241,6 +245,19 @@ class Headquarters:
         schedule += [{'date':o['due'].isoformat(),'kind':tools.get(o['kind'],{}).get('label',o['kind']),'origin':'Ожидает рассмотрения'} for o in x.orders if o['role']==role and o['status']=='PENDING']
         if role=='cb':
             schedule += [{'date':o.due.isoformat(),'kind':'Погашение РЕПО / депозита','origin':'Расчётный календарь'} for o in x.facilities.repos+x.facilities.deposits if o.due>=x.day]
+        # Future routine dates derive from the public calendar rules alone.
+        # Unknown ad-hoc event releases are not scheduled in the UI.
+        rules=_config()['publication_rules']
+        m=x.day
+        for _ in range(2):
+            end=next_month(m)-timedelta(days=1)
+            for k,lag in [('cpi_yoy','cpi_lag_days'),('bank_capital_ratio','bank_lag_days'),('budget','budget_lag_days'),('quarter_growth_proxy','quarter_growth_proxy_lag_days')]:
+                if k=='quarter_growth_proxy' and end.month not in (3,6,9,12):continue
+                due=end+timedelta(days=rules[lag])
+                if x.day<=due<END:
+                    item={'date':due.isoformat(),'kind':label(k),'origin':'Плановая дата (модель)'}
+                    if not any(z['date']==item['date'] and z['kind']==item['kind'] for z in schedule):schedule.append(item)
+            m=next_month(m)
         schedule.sort(key=lambda q:q['date'])
         news=list(x.news)
         known={n['id'] for n in news}
@@ -271,7 +288,10 @@ class Headquarters:
             adv+='<div class="report-block"><h3>'+e(label(k))+help_for(k,h)+'</h3>'+rendered+'</div>'
         order_fields=('id','kind','target','amount','submitted','due','status','actual','executed','package_period')
         orders=[{k:o.get(k) for k in order_fields}|{'kind':tools.get(o['kind'],{}).get('label',o['kind'])} for o in reversed(x.orders) if o['role']==role]
-        journal='<label>Поиск в журнале<input id="journal-search" type="search" placeholder="Дата, инструмент, статус"></label>'+table(orders,order_fields,h)+table(list(reversed(self.journal)),('date','role','rate','actions','next_date'),h)
+        journal='<label>Поиск в журнале<input id="journal-search" type="search" placeholder="Дата, инструмент, статус"></label>'+table(orders,order_fields,h)+table(list(reversed(self.journal)),('date','role','rate','actions','fiscal_changes','next_date'),h)
+        # Fiscal agreement is shown only once the corresponding budget report is public.
+        fiscal_status=[{'period':l['calendar']['period'],'status':'PACKAGE_APPROVED' if l['politics']['fiscal_bill']['approved'] else 'PACKAGE_REJECTED'} for _,l in x.closed_months if any(p['kind']=='budget' and p['period']==l['calendar']['period'] for p in pubs)]
+        journal+='<h3>Согласования бюджетных пакетов</h3>'+table(fiscal_status,('period','status'),h)
         journal+='<h3>Опубликованные решения и статистика</h3>'+value(list(reversed(pubs[-40:])),h)
         contents=[section('overview','Рабочий стол',overview),section('decision','Стол решений',decision),section('calendar','Календарь',table(schedule,('date','kind','origin'),h)),section('news','Новостная лента',news_html),
           section('market','Финансовые рынки',chart(x.tape[-60:],news)+'<h3>Капитализация и национальная цель</h3>'+cap_chart(pubs)+value(cap,h)+'<h3>Доходность и первичные размещения</h3>'+value({k:a[k] for k in ('total_return_index','issued_proceeds','new_shares','listed_count')},h)+value(v['settlement']['portfolio_accounts'],h)+'<h3>Аукционы ОФЗ</h3>'+value([p for p in pubs if p['kind'] in ('ofz_auction_result','daily_auction_result')][-8:],h)),
@@ -283,14 +303,14 @@ CSS="""
 :root{color-scheme:dark;--bg:#0d141e;--panel:#141f2d;--line:#2a3b4e;--ink:#edf2f7;--muted:#a9bacb;--accent:#70d5bb}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 system-ui,sans-serif;display:grid;grid-template-columns:215px minmax(0,1fr)}
 aside{position:sticky;top:0;height:100dvh;padding:24px 16px;border-right:1px solid var(--line);overflow:auto}.brand{font-weight:800;letter-spacing:1px}.brand span{color:var(--accent)}small,.muted,.notice{color:var(--muted)}nav{display:grid;gap:4px;margin-top:24px}a{color:var(--muted);text-decoration:none;padding:8px 10px;border-radius:4px}a:hover,a:focus{background:var(--panel);color:var(--ink)}main{min-width:0;padding:24px;max-width:1450px}header{display:flex;justify-content:space-between;align-items:center;gap:12px;border-bottom:1px solid var(--line);padding-bottom:14px}h1{font-size:23px;margin:4px 0}h2{font-size:18px;margin:0 0 14px}h3{font-size:14px;margin:12px 0}section{margin:18px 0;padding:18px;background:var(--panel);border:1px solid var(--line);border-radius:8px;scroll-margin-top:12px}.date{display:grid;text-align:right}.date span{color:var(--muted)}.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}.kpis article,article{background:var(--bg);border:1px solid var(--line);padding:12px;border-radius:5px;min-width:0}.kpis strong{display:block;font-size:26px;font-variant-numeric:tabular-nums;color:var(--accent)}.kpis span{font-size:11px;color:var(--muted)}.split{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}.feed{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:8px}.feed p{margin:4px 0}.scroll{overflow:auto;max-width:100%;margin:10px 0}table{border-collapse:collapse;width:100%;font-variant-numeric:tabular-nums}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:top}th{color:var(--muted);white-space:nowrap}td{min-width:80px}dl{display:grid;grid-template-columns:minmax(110px,1fr) minmax(0,2fr);gap:4px 12px;margin:8px 0;overflow-wrap:anywhere}dt{color:var(--muted)}dd{margin:0;min-width:0}ul.records{list-style:none;padding:0;margin:6px 0}ul.records>li{border-bottom:1px solid var(--line);padding:6px 0}details{margin:7px 0}summary{cursor:pointer;color:var(--accent)}details.help{display:inline-block;margin:0 4px;position:relative;vertical-align:middle}details.help summary{list-style:none;display:inline;color:var(--accent);font-size:15px}details.help summary::-webkit-details-marker{display:none}details.help>div{position:fixed;z-index:20;bottom:16px;left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));padding:16px;background:#223447;border:1px solid #6691a4;border-radius:6px;box-shadow:0 8px 30px #0008;color:var(--ink);white-space:normal}.formgrid{display:grid;grid-template-columns:2fr 1fr 2fr;gap:8px;margin:10px 0}label{min-width:0;color:var(--muted)}input:not([type=checkbox]),select{display:block;width:100%;min-width:0;background:var(--bg);color:var(--ink);border:1px solid var(--line);padding:10px;border-radius:4px;font:inherit}button{background:var(--accent);color:#08241b;border:0;border-radius:4px;padding:12px 18px;font:inherit;font-weight:700;cursor:pointer}button:focus-visible,input:focus-visible,select:focus-visible,summary:focus-visible,a:focus-visible,circle:focus{outline:2px solid #f5bd71;outline-offset:3px}.alert{border-left:3px solid #f5bd71;padding:12px;background:#362c23;color:#ffddad}.legend{display:flex;flex-wrap:wrap;gap:7px;align-items:center}.legend label{display:flex;align-items:center;gap:5px}.chart{width:100%;max-height:300px;display:block}.chart text{fill:var(--muted);font-size:10px}.chart circle{cursor:pointer}.chart g.hidden{display:none}.slot-help{grid-column:1/-1}.report-block{border-top:1px solid var(--line);margin-top:16px;padding-top:8px}nav a[aria-current=page]{background:var(--panel);color:var(--accent);border-left:2px solid var(--accent)}section[hidden]{display:none}
-@media(max-width:740px){body{display:block}aside{position:static;height:auto;padding:12px;border-right:0;border-bottom:1px solid var(--line)}nav{display:flex;overflow:auto;white-space:nowrap;margin-top:10px}main{padding:10px}header{align-items:flex-start}h1{font-size:18px}.date{font-size:12px}section{padding:12px}.split,.formgrid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis strong{font-size:21px}dl{grid-template-columns:minmax(85px,1fr) minmax(0,1fr);gap:4px}.feed{grid-template-columns:1fr}}
+@media(max-width:740px){body{display:block}aside{position:sticky;top:0;z-index:10;background:var(--bg);height:auto;padding:10px 12px;border-right:0;border-bottom:1px solid var(--line)}nav{display:flex;overflow:auto;white-space:nowrap;margin-top:10px}main{padding:10px}header{align-items:flex-start}h1{font-size:18px}.date{font-size:12px}section{padding:12px}.split,.formgrid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,minmax(0,1fr))}.kpis strong{font-size:21px}dl{grid-template-columns:minmax(85px,1fr) minmax(0,1fr);gap:4px}.feed{grid-template-columns:1fr}}
 """
 JS="""
 document.querySelectorAll('.help').forEach(d=>d.addEventListener('toggle',()=>{if(d.open)document.querySelectorAll('.help[open]').forEach(x=>{if(x!==d)x.open=false})}));
 document.addEventListener('keydown',ev=>{if(ev.key==='Escape'){let d=document.querySelector('.help[open]');if(d){d.open=false;d.querySelector('summary').focus()}}});
 const sections=Array.from(document.querySelectorAll('main>section'));
 function showPanel(){let key=location.hash.slice(1);if(!sections.some(s=>s.id===key))key='overview';sections.forEach(s=>s.hidden=s.id!==key);document.querySelectorAll('nav a').forEach(a=>{if(a.hash==='#'+key)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')})}
-window.addEventListener('hashchange',showPanel);showPanel();
+window.addEventListener('hashchange',()=>{showPanel();window.scrollTo(0,0)});showPanel();
 document.querySelectorAll('.slot').forEach(slot=>{let k=slot.querySelector('select'),a=slot.querySelector('input'),t=slot.querySelectorAll('select')[1];function sync(){let o=k.selectedOptions[0];slot.querySelector('.slot-help [role=note]').textContent=o.dataset.help||'Выберите инструмент.';slot.querySelector('.slot-help small').textContent=k.value?'Ресурс: '+o.dataset.cost+' · рассмотрение: '+o.dataset.delay+' дн.':'Выберите инструмент.';a.min=o.dataset.min||0;a.max=o.dataset.max||0;a.value=o.dataset.min>0?o.dataset.min:0;t.value='';Array.from(t.options).forEach(p=>{p.hidden=!!p.value&&p.dataset.type!==o.dataset.target});t.disabled=!o.dataset.target||o.dataset.target==='none';a.disabled=!k.value}k.addEventListener('change',sync);sync()});
 document.querySelectorAll('[data-series]').forEach(c=>c.addEventListener('change',()=>document.getElementById('series-'+c.dataset.series).classList.toggle('hidden',!c.checked)));
 document.querySelectorAll('[data-point]').forEach(p=>['focus','mouseenter','click'].forEach(ev=>p.addEventListener(ev,()=>{let point=document.getElementById('chart-point');if(point)point.textContent=p.dataset.point})));
