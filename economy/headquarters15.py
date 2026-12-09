@@ -1,6 +1,7 @@
 """GAME-15 local interactive research headquarters. Never mounted by production."""
 from copy import deepcopy
-from dataclasses import replace
+from dataclasses import replace,asdict
+import json
 from datetime import date, timedelta
 from html import escape
 from http.server import BaseHTTPRequestHandler, HTTPServer
@@ -209,7 +210,7 @@ class Headquarters:
         candidate.step(cb,fin,orders=tuple(orders))
         self.session=candidate;self.revision+=1;self.npc_fin_period=npc_fin_period
         self.journal.append({'date':v['date'],'role':ROLE[role],'rate':cb.rate if role=='cb' else None,'actions':', '.join(v['context_help']['actions'][o.kind]['label'] for o in orders) or 'Нет заявок','fiscal_changes':changes if role=='fin' else {},'next_date':candidate.day.isoformat()})
-    def page(self,error=False):
+    def page(self,error=False,network=None):
         x=self.session;v=x.view();role=self.role;h=v['context_help']['metrics'];a=v['authority'];ad=v['advisors'];cap=v['capitalization'];soc=v['society'];market=v['indicative_market']
         departed=x.state.institutions.cb_departed if role=='cb' else x.state.institutions.fin_departed
         titles=[('overview','Рабочий стол'),('decision','Решения'),('calendar','Календарь'),('news','Новости'),('market','Рынки'),('society','Общество'),('banks','Банки и компании'),('fiscal','Бюджет и операции'),('advisors','Департаменты'),('crisis','Кризис'),('journal','Журнал')]
@@ -224,20 +225,27 @@ class Headquarters:
         if role=='cb' and not departed and (v['meeting'] or v['emergency_available']):
             fields='<label>Предложение по ставке, % '+help_for('announced_rate',h)+'<input name="rate" type="number" min="1" max="35" step="any" placeholder="Без изменения"></label>'
             if not v['meeting']:fields+='<label><input type="checkbox" name="emergency" value="yes"> Внеочередное заседание '+info('Внеочередное заседание','Доступно только в кризис, требует предложения ставки и решения совета.')+'</label>'
+        fiscal_fields=FIN if network is None else FIN|{
+            'spending_adjustment':('Расходы на экономику, трлн ₽',-.4,.4),
+            'tax_adjustment':('Налоговая нагрузка, п.п.',-2,2),'fund_draw':('Использование ФНБ, трлн ₽',0,.5),
+            'long_share':('Доля длинных ОФЗ',0,1),'recap_budget':('Докапитализация банков, трлн ₽',0,1)}
         if role=='fin' and not departed:
-            fields='<details><summary>Налоговые и бюджетные поправки</summary><div class="formgrid">'+''.join(f'<label>{e(n)}'+info(n,'Изменение месячного пакета, требует согласования; пустое поле сохраняет прежнюю заявку.')+f'<input type="number" step="any" min="{lo}" max="{hi}" name="{k}" placeholder="{e(fmt(getattr(x.fin_proposal,k)))}"></label>' for k,(n,lo,hi) in FIN.items())+'</div></details>'
+            fields='<details><summary>Налоговые и бюджетные поправки</summary><div class="formgrid">'+''.join(f'<label>{e(n)}'+info(n,'Изменение месячного пакета, требует согласования; пустое поле сохраняет прежнюю заявку.')+f'<input type="number" step="any" min="{lo}" max="{hi}" name="{k}" placeholder="{e(fmt(getattr(x.fin_proposal,k)))}"></label>' for k,(n,lo,hi) in fiscal_fields.items())+'</div></details>'
         opts='<option value="">Не подавать заявку</option>'+''.join(f'<option value="{e(k)}" data-target="{e(t["target"])}" data-min="{t["min"]}" data-max="{t["max"]}" data-help="{e(t["help"])}" data-cost="{t["staff_cost"]}" data-delay="{t["review_days"]}">{e(t["label"])}</option>' for k,t in tools.items())
         target_options=known_targets(x,v,role)
         names={n['id']:n['title'] for n in v['news']}
         targets='<option value="">Без объекта</option>'+''.join(f'<option data-type="{e(typ)}" value="{e(n)}">{e(ad["departments"].get(n,{}).get("label",names.get(n,n)))}</option>' for typ,items in target_options.items() for n in items)
-        decision='<p>Выберите до трёх заявок. Переход выполняется ядром; расходы команды и полномочия проверяются сервером.</p>'
+        decision='<p>Выберите до '+('четырёх' if network else 'трёх')+' заявок. Переход выполняется ядром; расходы команды и полномочия проверяются сервером.</p>'
         if v['finished']:decision+='<p>Кампания завершена.</p>'
+        elif network and (network['submitted'] or network['deadline_expired'] or departed):decision+='<p>Новые заявки недоступны: проверьте состояние согласования и срок.</p>'
         else:
             if departed:decision+='<p class="alert">Полномочия прекращены. Можно наблюдать за дальнейшим ходом кампании, но не подавать заявки.</p>'
-            decision+=f'<form method="post" action="/turn"><input type="hidden" name="token" value="{e(self.token)}"><input type="hidden" name="revision" value="{self.revision}">'+fields
-            for i in range(0 if departed else 3):
+            form='<form id="network-form">' if network else f'<form method="post" action="/turn"><input type="hidden" name="token" value="{e(self.token)}">'
+            decision+=form+f'<input type="hidden" name="revision" value="{self.revision}">'+fields
+            for i in range(0 if departed else (4 if network else 3)):
                 decision+=f'<div class="formgrid slot"><label>Инструмент {i+1}<select name="kind{i}">{opts}</select></label><label>Объём<input name="amount{i}" type="number" step="any" value="0"></label><label>Объект<select name="target{i}">{targets}</select></label><div class="slot-help"><details class="help"><summary aria-label="Справка выбранного инструмента">ⓘ</summary><div role="note">Выберите инструмент.</div></details><small>Выберите инструмент.</small></div></div>'
-            decision+='<button type="submit">Применить решения и завершить ход</button></form>'
+            decision+='<button type="submit">'+('Подать решение' if network else 'Применить решения и завершить ход')+'</button></form>'
+        if network:decision+='<button id="network-retry" type="button" hidden>Повторить отправку</button>'
         decision+='<details><summary>Справочник инструментов и полномочий</summary>'+''.join('<p><b>'+e(t['label'])+'</b>'+info(t['label'],t['help'])+f' <small>Ресурс {t["staff_cost"]}; рассмотрение {t["review_days"]} дн.</small></p>' for t in tools.values())+'</details>'
         schedule=[{'date':d.isoformat(),'kind':'Заседание ЦБ','origin':o} for d,o in meetings() if d>=x.day][:8]
         routine={'cpi_yoy','bank_capital_ratio','budget','quarter_growth_proxy','usd_close','meeting_summary'}
@@ -275,6 +283,7 @@ class Headquarters:
             data=ad[k]
             if k in ('forecasts','recommendations'):data=[z for z in data if ad['departments'][z['department']]['role']==role]
             if k=='investigations':data=[z for z in data if z['role']==role]
+            if network and k in ('departments','forecast_quality'):data={dep:z for dep,z in data.items() if ad['departments'][dep]['role']==role}
             if k=='forecasts':
                 data=[z|{'department':ad['departments'][z['department']]['label']} for z in data]
                 rendered=table(data,('department','metric_label','issued','target_period','input_vintage','point','low','high','benchmark'),h)
@@ -297,7 +306,22 @@ class Headquarters:
           section('market','Финансовые рынки',chart(x.tape[-60:],news)+'<h3>Капитализация и национальная цель</h3>'+cap_chart(pubs)+value(cap,h)+'<h3>Доходность и первичные размещения</h3>'+value({k:a[k] for k in ('total_return_index','issued_proceeds','new_shares','listed_count')},h)+value(v['settlement']['portfolio_accounts'],h)+'<h3>Аукционы ОФЗ</h3>'+value([p for p in pubs if p['kind'] in ('ofz_auction_result','daily_auction_result')][-8:],h)),
           section('society','Общество и инвесторы',value(soc,h)+value(report.get('household_finance',{}),h)),section('banks','Банковский и корпоративный сектор',banks),section('fiscal','Бюджет, долг и операции',fiscal),section('advisors','Аналитические департаменты',adv),
           section('crisis','Кризисный штаб',('<p class="alert">Ежедневный кризисный режим</p>' if v['crisis'] else '<p>Обычный календарный режим</p>')+value(v['external_crisis'],h)+value(v['agents'],h)),section('journal','Журнал решений',journal)]
-        return '<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Economy Game · Штаб</title><style>'+CSS+'</style></head><body><aside><div class="brand">ECONOMY<span> / GAME</span></div><small>Исследовательский штаб 15</small><nav>'+''.join(f'<a href="#{k}">{e(n)}</a>' for k,n in titles)+'</nav></aside><main><header><div><small>СИМУЛЯЦИЯ · '+e(v['version'])+'</small><h1>'+e(ROLE[role])+'</h1></div><div class="date"><b>'+e(v['date'])+'</b><span>'+('Кризисный ход' if v['crisis'] else 'До недели')+' · '+e(v['next_date'])+'</span></div></header><p class="notice">Локальная партия · без сохранения и доступа к production. Данные и будущие события вымышлены.</p>'+('<p role="alert" class="alert">Решение отклонено: проверьте полномочия, дату, ресурс и ограничения инструмента. Ход не изменён.</p>' if error else '')+''.join(contents)+'</main><script>'+JS+'</script></body></html>'
+        page='<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Economy Game · Штаб</title><style>'+CSS+'</style></head><body><aside><div class="brand">ECONOMY<span> / GAME</span></div><small>Исследовательский штаб 15</small><nav>'+''.join(f'<a href="#{k}">{e(n)}</a>' for k,n in titles)+'</nav></aside><main><header><div><small>СИМУЛЯЦИЯ · '+e(v['version'])+'</small><h1>'+e(ROLE[role])+'</h1></div><div class="date"><b>'+e(v['date'])+'</b><span>'+('Кризисный ход' if v['crisis'] else 'До недели')+' · '+e(v['next_date'])+'</span></div></header><p class="notice">Локальная партия · без сохранения и доступа к production. Данные и будущие события вымышлены.</p>'+('<p role="alert" class="alert">Решение отклонено: проверьте полномочия, дату, ресурс и ограничения инструмента. Ход не изменён.</p>' if error else '')+''.join(contents)+'</main><script>'+JS+'</script></body></html>'
+        if network:
+            # Only public/role-scoped network metadata, never a raw save.
+            status='Ваше решение сохранено. Ожидается партнёр.' if network['submitted'] else 'Ожидается ваше решение.'
+            if departed:status='Полномочия прекращены.'
+            if v['finished']:status='Кампания завершена.'
+            elif network['deadline_expired']:status='Срок истёк. Для продолжения нужно согласие обеих сторон.'
+            context={'id':network['id'],'role':role,'revision':self.revision,'decision_until':network['decision_until']}
+            if role=='fin':context['fiscal']=asdict(x.fin_proposal)
+            toolbar='<div id="network-context" data-context="'+e(json.dumps(context,ensure_ascii=False))+'"><a href="/">К списку кампаний</a> <button id="network-refresh" type="button">Обновить состояние</button> <p id="network-barrier">'+e(status)+'</p><p>Ход '+str(self.revision)+' · Срок UTC: '+e(network['decision_until'])+info('Срок решения','24 часа в обычном режиме, 2 часа в кризисе. Просрочка приостанавливает кампанию без автоматического изменения экономики; оба участника могут согласовать продление.')+'</p>'
+            if network['deadline_expired'] and not v['finished']:toolbar+='<button id="network-renew" type="button">'+('Подтвердить продление повторно' if network['renew_requested'] else 'Согласовать продление')+'</button>'
+            toolbar+='<p id="network-message" role="status" aria-live="polite"></p></div>'
+            page=page.replace('<style>'+CSS+'</style>','<link rel="stylesheet" href="/terminal16.css">').replace('<script>'+JS+'</script>','<script src="/terminal16.js"></script>')
+            page=page.replace('Исследовательский штаб 15','Совместный исследовательский штаб 16').replace('<p class="notice">Локальная партия · без сохранения и доступа к production. Данные и будущие события вымышлены.</p>',toolbar+'<p class="notice">Совместная исследовательская партия · отдельная БД. Данные вымышлены.</p>')
+            page=page.replace('style="color:#62d5a5"','class="cap-actual"').replace('style="color:#f5bd71"','class="cap-goal"')
+        return page
 
 CSS="""
 :root{color-scheme:dark;--bg:#0d141e;--panel:#141f2d;--line:#2a3b4e;--ink:#edf2f7;--muted:#a9bacb;--accent:#70d5bb}
