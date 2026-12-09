@@ -13,10 +13,10 @@ $('help-close').onclick=()=>$('help').close();$('help').onclose=()=>helpSource?.
 async function api(path,body){
  const opts={credentials:'same-origin',cache:'no-store'};
  if(body!==undefined){opts.method='POST';opts.headers={'Content-Type':'application/json','X-Economy-Action':'1'};opts.body=JSON.stringify(body)}
- const r=await fetch('/api/v1'+path,opts);if(!r.ok){const e=new Error('Ошибка '+r.status);e.status=r.status;try{e.message=(await r.json()).detail||e.message}catch{}throw e}
+ let r;try{r=await fetch('/api/v1'+path,opts)}catch{throw new Error('Связь потеряна. Повторите запрос.')}if(!r.ok){const e=new Error('Ошибка '+r.status);e.status=r.status;try{e.message=(await r.json()).detail||e.message}catch{}throw e}
  return r.status===204?null:r.json();
 }
-async function run(fn){if(busy)return;busy=true;try{await fn()}catch(e){show(e.message||'Ошибка связи');if(e.status===401){login=null;game=null;displayAuth()}}finally{busy=false}}
+async function run(fn){if(busy)return;busy=true;document.querySelector('main').setAttribute('aria-busy','true');try{await fn()}catch(e){show(e.message||'Ошибка связи');if(e.status===401){login=null;game=null;displayAuth()}}finally{busy=false;document.querySelector('main').setAttribute('aria-busy','false')}}
 function displayAuth(){ $('identity').textContent=login||'';$('auth').hidden=!!login;$('lobby').hidden=!login;$('game').hidden=true }
 function uuid(){return crypto.randomUUID()}
 function pendingKey(){return 'economy-r16:'+login+':'+game.id}
@@ -56,10 +56,10 @@ function render(){
  jsonReport($('public-report'),[['Новости',s.news],['Опубликованные показатели',s.publications],['Рынки',s.indicative_market],['Кризис',s.external_crisis],['Общество',s.society]]);
  jsonReport($('private-report'),[['Решения ведомства',s.authority.pending_orders],['Прогнозы',s.advisors.forecasts],['Рекомендации',s.advisors.recommendations],['Расследования',s.advisors.investigations],['Моя заявка',s.own_pending]]);
 }
-async function submitStored(body){const id=game.id;try{const receipt=await api('/campaigns/'+id+'/decisions',body);clearPending();await open(id);show(receipt.outcome==='PENDING'?'Решение сохранено. Ожидается партнёр.':'Ход исполнен.')}catch(e){if(e.status&&e.status<500){clearPending();$('retry').hidden=true}throw e}}
+async function submitStored(body){const id=game.id;try{const receipt=await api('/campaigns/'+id+'/decisions',body);clearPending();await open(id);show(receipt.outcome==='PENDING'?'Решение сохранено. Ожидается партнёр.':'Ход исполнен.')}catch(e){if(e.status&&e.status<500&&e.status!==401&&e.status!==429){clearPending();$('retry').hidden=true}throw e}}
 $('auth-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);const u=await api('/'+ev.submitter.value,{login:f.get('login'),password:f.get('password')});login=u.login;ev.target.reset();await list();show('Вход выполнен')})};
 $('refresh-list').onclick=()=>run(list);
-$('logout').onclick=()=>run(async()=>{await api('/logout',{});for(const k of Object.keys(sessionStorage))if(k.startsWith('economy-r16:'+login+':'))sessionStorage.removeItem(k);login=null;game=null;displayAuth();show('Вы вышли')});
+$('logout').onclick=()=>run(async()=>{await api('/logout',{});for(const k of Object.keys(sessionStorage))if(k.startsWith('economy-r16:'+login+':')||k==='economy-r16-create:'+login)sessionStorage.removeItem(k);login=null;game=null;displayAuth();show('Вы вышли')});
 $('create-form').onsubmit=ev=>{ev.preventDefault();run(async()=>{const f=new FormData(ev.target);const values=Object.fromEntries(f);const key='economy-r16-create:'+login;let p=null;try{p=JSON.parse(sessionStorage.getItem(key))}catch{}const request=p&&JSON.stringify(p.values)===JSON.stringify(values)?p.request:uuid();sessionStorage.setItem(key,JSON.stringify({values,request}));const c=await api('/campaigns',{request_id:request,...values});sessionStorage.removeItem(key);await open(c.id);show('Приглашение создано')})};
 $('back').onclick=()=>run(list);
 $('refresh-game').onclick=()=>run(()=>open(game.id));
