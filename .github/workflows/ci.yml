@@ -94,3 +94,30 @@ jobs:
       - run: bash tests/shared_db_smoke.sh
         env:
           ECONOMY_CI_POSTGRES_CONTAINER: ${{ job.services.postgres.id }}
+
+  research16:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: research16_test
+          POSTGRES_PASSWORD: local_research_ci_only
+          POSTGRES_DB: economy_research16_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U research16_test -d economy_research16_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ECONOMY_RESEARCH16_TEST_DSN: postgresql://research16_test:local_research_ci_only@127.0.0.1:5432/economy_research16_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m unittest discover -s tests -p test_storage16.py -v
+      - run: python -m playwright install --with-deps chromium
+      - run: python tests/browser_research16.py
