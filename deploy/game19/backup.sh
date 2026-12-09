@@ -8,7 +8,7 @@ envfile="$(realpath "$1")"
 root="$(realpath "$2")"
 [[ -d "$root" && ! -L "$2" && "$(stat -c %a "$root")" == 700 ]] || { echo 'Existing 0700 backup directory required' >&2; exit 2; }
 python3 "$here/preflight.py" "$envfile"
-unset GAME19_DB_PASSWORD GAME19_ORIGIN COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_ENV_FILES
+unset GAME19_DB_PASSWORD GAME19_ORIGIN GAME19_PREFIX COMPOSE_PROJECT_NAME COMPOSE_FILE COMPOSE_ENV_FILES
 dc=(docker compose --project-name economy-game19-beta --env-file "$envfile" -f "$here/compose.yml")
 q() { "${dc[@]}" exec -T db psql -X -U economy_beta -d economy_research18 -Atqc "$1"; }
 [[ "$(q 'SELECT current_database()')" == economy_research18 ]]
