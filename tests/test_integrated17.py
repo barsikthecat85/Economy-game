@@ -1,6 +1,6 @@
 import unittest
 from dataclasses import replace
-from economy.integrated17 import LinkedSettlement,QuarterlyGDP,IntegratedSession,Parameters,fiscal_allocation,fundamental,VERSION
+from economy.integrated17 import LinkedSettlement,QuarterlyGDP,IntegratedSession,Parameters,fiscal_allocation,recovery_fraction,fundamental,VERSION
 from economy.supply_session16 import SupplySession
 from economy.terminal17 import IntegratedHeadquarters
 from economy.research import accounting
@@ -48,6 +48,14 @@ class Integrated17Test(unittest.TestCase):
         self.assertAlmostEqual(a['repair_earmarked']+a['other_economic_appropriation'],.4)
         self.assertAlmostEqual(a['repair_paid']+a['repair_unfunded'],.2)
         self.assertEqual(f['spending'],3.)
+    def test_recovery_requires_actual_paid_amount(self):
+        zero={'repair_paid':0.,'economic_appropriation':.4}
+        small=zero|{'repair_paid':.01}
+        large=zero|{'repair_paid':.2}
+        self.assertEqual(recovery_fraction(zero),0.)
+        self.assertGreater(recovery_fraction(small),0.)
+        self.assertGreater(recovery_fraction(large),recovery_fraction(small))
+        self.assertLessEqual(recovery_fraction(large),.15)
     def test_fundamental_rate_and_debt(self):
         s=IntegratedSession.create().state
         f=replace(s.firms[0],status='active',ebitda=4.,fixed_assets=5.,debt=1.,cash=.5)

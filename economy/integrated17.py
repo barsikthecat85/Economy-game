@@ -114,6 +114,12 @@ def fiscal_allocation(fiscal,flow,opening_arrears,prepaid,repair_requested):
             'repair_earmarked':request,'repair_paid':paid,'repair_unfunded':request-paid,
             'other_economic_appropriation':expense-request}
 
+def recovery_fraction(allocation):
+    # Scale with actual paid repairs relative to the monthly economic
+    # appropriation; a token payment cannot trigger maximum restoration.
+    # This is a bounded hypothetical spending response, not damage costing.
+    return .15*clamp(allocation['repair_paid']/max(allocation['economic_appropriation'],1e-12),0,1)
+
 @dataclass(frozen=True)
 class IntegratedLab(SupplyLab):
     valuation_gaps:tuple=(0.,)*6
@@ -276,7 +282,7 @@ class IntegratedSession(SupplySession):
         # A paid earmark modestly accelerates generic domestic service
         # restoration next period; no effect on world commodity disruptions.
         if alloc['repair_earmarked']>0:
-            fraction=.15*alloc['repair_paid']/alloc['repair_earmarked']
+            fraction=recovery_fraction(alloc)
             self.supply.active=[replace(e,severity=e.severity*(1-fraction)) if e.kind!='global_supply' else e for e in self.supply.active]
         report.update(supplier_cash=self.supplier_receipts-self.supplier_distributed,
                       consumption_receipts=self.merchant_receipts)
