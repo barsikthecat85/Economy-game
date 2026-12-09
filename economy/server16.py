@@ -4,7 +4,8 @@ from threading import BoundedSemaphore
 from urllib.parse import urlsplit
 import json,os
 from fastapi import FastAPI,Depends,HTTPException,Request,Response
-from fastapi.responses import FileResponse,JSONResponse
+from fastapi.responses import FileResponse,JSONResponse,HTMLResponse
+from .headquarters15 import Headquarters,CSS,JS
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 from psycopg import OperationalError
 from psycopg.errors import LockNotAvailable,QueryCanceled,TooManyConnections,UndefinedTable
@@ -97,6 +98,10 @@ def build_app(dsn=None,origin=None,secure=None):
     def js():return FileResponse(ASSETS/'research16.js',media_type='application/javascript')
     @app.get('/research16.css')
     def css():return FileResponse(ASSETS/'research16.css',media_type='text/css')
+    @app.get('/terminal16.css')
+    def terminal_css():return Response(CSS+'\n.cap-actual{color:#62d5a5}.cap-goal{color:#f5bd71}#network-context{padding:10px 0;border-bottom:1px solid var(--line)}',media_type='text/css')
+    @app.get('/terminal16.js')
+    def terminal_js():return Response(JS+'\n'+(ASSETS/'terminal16.js').read_text(encoding='utf-8'),media_type='application/javascript')
     @app.get('/healthz')
     def health():
         db.health()
@@ -123,6 +128,26 @@ def build_app(dsn=None,origin=None,secure=None):
     def accept(key:str,data=Depends(body),u=Depends(user)):
         exact(data,())
         return db.accept(u['id'],key)
+    @app.post(API+'/campaigns/{key}/invitation')
+    def invitation(key:str,data=Depends(body),u=Depends(user)):
+        exact(data,('action',))
+        return db.invitation(u['id'],key,data['action'])
+    @app.post(API+'/campaigns/{key}/renew')
+    def renew(key:str,data=Depends(body),u=Depends(user)):
+        exact(data,('revision','deadline'))
+        return db.renew(u['id'],key,data['revision'],data['deadline'])
+    @app.get(API+'/campaigns/{key}/terminal',response_class=HTMLResponse)
+    def terminal(key:str,u=Depends(user)):
+        with db.tx() as c:
+            row=db.member(c,key,u['id'],True)
+            status=db.summary(row,u['id'])
+            x=db.load(c,row);role=row['role']
+            h=Headquarters(role,session=x.session);h.revision=x.revision
+            h.journal=[{'date':record['date'],'role':role,'rate':record['moves'][role]['decision'].get('rate') if role=='cb' else None,
+                        'actions':', '.join(o['kind'] for o in record['moves'][role]['orders']) or 'Нет заявок',
+                        'fiscal_changes':record['moves'][role]['decision'] if role=='fin' else {},
+                        'next_date':record['next_date']} for record in x.history]
+            return HTMLResponse(h.page(network=status|{'submitted':role in x.pending}))
     @app.get(API+'/campaigns/{key}')
     def game(key:str,u=Depends(user)):return db.view(u['id'],key)
     @app.post(API+'/campaigns/{key}/decisions')
