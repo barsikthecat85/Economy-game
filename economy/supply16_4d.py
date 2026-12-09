@@ -85,8 +85,9 @@ class Supply:
         opening=self.fuel_inventory
         self.fuel_inventory=opening-release+refill
         assert -1e-10<=self.fuel_inventory<=self.params.buffer_max+1e-10
-        assert abs(raw-release-(raw-release))<1e-10
-        shortage=raw-release
+        shortage=max(0.,raw-release)
+        assert abs(self.fuel_inventory+release-refill-opening)<1e-10
+        assert abs(shortage+release-raw)<1e-10
         # Global supply shock is distinct from domestic fuel supply. Domestic
         # scarcity can persist even with unchanged world oil prices.
         row={'fuel_shortage_pct':100*shortage,'fuel_cost_pressure':100*(.4*raw+.8*shortage),
