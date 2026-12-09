@@ -314,7 +314,7 @@ window.addEventListener('hashchange',()=>{showPanel();window.scrollTo(0,0)});sho
 document.querySelectorAll('.slot').forEach(slot=>{let k=slot.querySelector('select'),a=slot.querySelector('input'),t=slot.querySelectorAll('select')[1];function sync(){let o=k.selectedOptions[0];slot.querySelector('.slot-help [role=note]').textContent=o.dataset.help||'Выберите инструмент.';slot.querySelector('.slot-help small').textContent=k.value?'Ресурс: '+o.dataset.cost+' · рассмотрение: '+o.dataset.delay+' дн.':'Выберите инструмент.';a.min=o.dataset.min||0;a.max=o.dataset.max||0;a.value=o.dataset.min>0?o.dataset.min:0;t.value='';Array.from(t.options).forEach(p=>{p.hidden=!!p.value&&p.dataset.type!==o.dataset.target});t.disabled=!o.dataset.target||o.dataset.target==='none';a.disabled=!k.value}k.addEventListener('change',sync);sync()});
 document.querySelectorAll('[data-series]').forEach(c=>{
     const group=document.getElementById('series-'+c.dataset.series);
-    const sync=()=>{group.style.display=c.checked?'':'none';group.setAttribute('aria-hidden',String(!c.checked))};
+    const sync=()=>{group.style.display=c.checked?'':'none';group.style.visibility=c.checked?'visible':'hidden';group.setAttribute('aria-hidden',String(!c.checked));group.querySelectorAll('[tabindex]').forEach(p=>p.setAttribute('tabindex',c.checked?'0':'-1'))};
     c.addEventListener('input',sync);c.addEventListener('change',sync);sync();
 });
 document.querySelectorAll('[data-point]').forEach(p=>['focus','mouseenter','click'].forEach(ev=>p.addEventListener(ev,()=>{let point=document.getElementById('chart-point');if(point)point.textContent=p.dataset.point})));
