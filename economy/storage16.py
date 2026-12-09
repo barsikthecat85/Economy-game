@@ -143,7 +143,7 @@ class ResearchDB(DB):
                 if not compare_digest(prior['creation_hash'],fingerprint):raise Conflict('key reused')
                 return self.summary(self.member(c,prior['id'],uid),uid)
             for person in users:
-                if c.execute('SELECT count(*) AS n FROM r16_members m JOIN r16_lifecycle l ON l.campaign_id=m.campaign_id WHERE m.user_id=%s AND (l.invite_status='ACCEPTED' OR (l.invite_status='PENDING' AND l.invite_until>clock_timestamp()))',(person,)).fetchone()['n']>=8:raise Conflict('campaign quota')
+                if c.execute("SELECT count(*) AS n FROM r16_members m JOIN r16_lifecycle l ON l.campaign_id=m.campaign_id WHERE m.user_id=%s AND (l.invite_status='ACCEPTED' OR (l.invite_status='PENDING' AND l.invite_until>clock_timestamp()))",(person,)).fetchone()['n']>=8:raise Conflict('campaign quota')
             game=token();seed=randbits(63)
             c.execute("""INSERT INTO r16_campaigns(id,owner_id,creation_key,creation_hash,name,engine,scenario,seed)
                 VALUES(%s,%s,%s,%s,%s,%s,%s,%s)""",(game,uid,key,fingerprint,name,VERSION,scenario,seed))
