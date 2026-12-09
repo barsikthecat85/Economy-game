@@ -1,0 +1,39 @@
+name: GAME-18 multiplayer acceptance
+on:
+  push:
+    branches: [game-18-cooperative-integrated]
+permissions:
+  contents: read
+concurrency:
+  group: game18-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  cooperative:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: research18_test
+          POSTGRES_PASSWORD: local_research_ci_only
+          POSTGRES_DB: economy_research18_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U research18_test -d economy_research18_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ECONOMY_RESEARCH18_TEST_DSN: postgresql://research18_test:local_research_ci_only@127.0.0.1:5432/economy_research18_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m unittest discover -s tests -p test_saves18.py -v
+      - run: python -m unittest discover -s tests -p test_checkpoints18.py -v
+      - run: python -m unittest discover -s tests -p test_storage18.py -v
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/browser_research18.py
+      - run: PYTHONPATH=. python tests/load_research18.py
