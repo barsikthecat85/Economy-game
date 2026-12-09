@@ -16,7 +16,7 @@ async function api(path,body){
  let r;try{r=await fetch('/api/v1'+path,opts)}catch{throw new Error('Связь потеряна. Повторите запрос.')}if(!r.ok){const e=new Error('Ошибка '+r.status);e.status=r.status;try{e.message=(await r.json()).detail||e.message}catch{}throw e}
  return r.status===204?null:r.json();
 }
-async function run(fn){if(busy)return;busy=true;document.querySelector('main').setAttribute('aria-busy','true');try{await fn()}catch(e){show(e.message||'Ошибка связи');if(e.status===401){login=null;game=null;displayAuth()}}finally{busy=false;document.querySelector('main').setAttribute('aria-busy','false')}}
+async function run(fn){if(busy)return;busy=true;const controls=Array.from(document.querySelectorAll('button:not(:disabled)'));controls.forEach(e=>e.disabled=true);document.querySelector('main').setAttribute('aria-busy','true');try{await fn()}catch(e){show(e.message||'Ошибка связи');if(e.status===401){login=null;game=null;displayAuth()}}finally{controls.forEach(e=>{if(e.isConnected)e.disabled=false});busy=false;document.querySelector('main').setAttribute('aria-busy','false')}}
 function displayAuth(){ $('identity').textContent=login||'';$('auth').hidden=!!login;$('lobby').hidden=!login;$('game').hidden=true }
 function uuid(){return crypto.randomUUID()}
 function pendingKey(){return 'economy-r16:'+login+':'+game.id}
