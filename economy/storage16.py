@@ -14,6 +14,10 @@ from .persistence import DB, LOGIN, token, valid_token, digest as token_digest, 
 from .saves16 import Campaign, restore_private, digest, canonical, parse_move, VERSION, ROLES, MAX_STEPS
 from .macro_lab import SCENARIOS
 from .headquarters15 import known_targets
+from .checkpoints16 import INTERVAL, make_checkpoint, restore_with_fallback
+from datetime import timedelta
+import logging
+LOG=logging.getLogger(__name__)
 
 SCHEMA_FILE=Path(__file__).with_name('schema16.sql')
 DATABASES=('economy_research16','economy_research16_test')
@@ -45,7 +49,9 @@ class ResearchDB(DB):
             if c.execute("SELECT EXISTS(SELECT 1 FROM pg_class WHERE relname LIKE 'eg\\_%' ESCAPE '\\' AND relkind IN ('r','p')) AS legacy").fetchone()['legacy']:
                 raise Unavailable('legacy database detected')
             c.execute("SET LOCAL search_path TO public, pg_catalog")
-            if require_schema:self.check_schema(c)
+            if require_schema:
+                self.check_schema(c)
+                if not c.execute("SELECT to_regclass('public.r16_lifecycle') IS NOT NULL AND to_regclass('public.r16_checkpoints') IS NOT NULL AS ready").fetchone()['ready']:raise Unavailable('research extension not initialized')
             yield c
     def init(self):
         with self.tx(require_schema=False) as c:
@@ -98,20 +104,27 @@ class ResearchDB(DB):
             with self.tx() as c:c.execute('DELETE FROM r16_sessions WHERE token_hash=%s',(token_digest(raw),))
     def member(self,c,key,uid,lock=False):
         if not valid_token(key):raise Missing('campaign')
-        row=c.execute("""SELECT g.*,m.role FROM r16_campaigns g JOIN r16_members m ON m.campaign_id=g.id
+        row=c.execute("""SELECT g.*,m.role,l.invite_status,l.invite_until,l.decision_until,l.renew_cb,l.renew_fin,clock_timestamp() AS db_now FROM r16_campaigns g JOIN r16_members m ON m.campaign_id=g.id JOIN r16_lifecycle l ON l.campaign_id=g.id
                  WHERE g.id=%s AND m.user_id=%s"""+(' FOR UPDATE OF g' if lock else ''),(key,uid)).fetchone()
         if not row:raise Missing('campaign')
+        if lock:row['db_now']=c.execute('SELECT clock_timestamp() AS now').fetchone()['now']
         if row['engine']!=VERSION:raise Unavailable('unsupported engine')
         return row
     def members(self,c,key):
         return {r['role']:r['user_id'] for r in c.execute('SELECT role,user_id FROM r16_members WHERE campaign_id=%s',(key,)).fetchall()}
     def summary(self,row,uid):
+        status=row['invite_status']
+        if status=='PENDING' and row['invite_until']<=row['db_now']:status='EXPIRED'
+        due=row['decision_until']
         return {'id':row['id'],'name':row['name'],'role':row['role'],'scenario':row['scenario'],'engine':row['engine'],
-                'revision':row['revision'],'waiting':row['accepted_at'] is None,'owner':row['owner_id']==uid}
+                'revision':row['revision'],'waiting':status!='ACCEPTED','owner':row['owner_id']==uid,
+                'invite_status':status,'invite_until':row['invite_until'].isoformat(),
+                'decision_until':due.isoformat() if due else None,'deadline_expired':due is not None and due<=row['db_now'],
+                'renew_requested':row['renew_'+row['role']]}
     def list(self,uid):
         with self.tx() as c:
-            rows=c.execute("""SELECT g.id,g.name,g.scenario,g.engine,g.revision,g.accepted_at,g.owner_id,m.role
-                 FROM r16_campaigns g JOIN r16_members m ON m.campaign_id=g.id
+            rows=c.execute("""SELECT g.id,g.name,g.scenario,g.engine,g.revision,g.accepted_at,g.owner_id,m.role,l.invite_status,l.invite_until,l.decision_until,l.renew_cb,l.renew_fin,clock_timestamp() AS db_now
+                 FROM r16_campaigns g JOIN r16_members m ON m.campaign_id=g.id JOIN r16_lifecycle l ON l.campaign_id=g.id
                  WHERE m.user_id=%s ORDER BY g.created_at DESC""",(uid,)).fetchall()
             return [self.summary(r,uid) for r in rows]
     def create(self,uid,key,name,role,scenario,partner_login):
@@ -130,25 +143,54 @@ class ResearchDB(DB):
                 if not compare_digest(prior['creation_hash'],fingerprint):raise Conflict('key reused')
                 return self.summary(self.member(c,prior['id'],uid),uid)
             for person in users:
-                if c.execute('SELECT count(*) AS n FROM r16_members WHERE user_id=%s',(person,)).fetchone()['n']>=8:raise Conflict('campaign quota')
+                if c.execute('SELECT count(*) AS n FROM r16_members m JOIN r16_lifecycle l ON l.campaign_id=m.campaign_id WHERE m.user_id=%s AND (l.invite_status='ACCEPTED' OR (l.invite_status='PENDING' AND l.invite_until>clock_timestamp()))',(person,)).fetchone()['n']>=8:raise Conflict('campaign quota')
             game=token();seed=randbits(63)
             c.execute("""INSERT INTO r16_campaigns(id,owner_id,creation_key,creation_hash,name,engine,scenario,seed)
                 VALUES(%s,%s,%s,%s,%s,%s,%s,%s)""",(game,uid,key,fingerprint,name,VERSION,scenario,seed))
             other='fin' if role=='cb' else 'cb'
             c.execute('INSERT INTO r16_members VALUES(%s,%s,%s),(%s,%s,%s)',(game,role,uid,game,other,partner['id']))
+            c.execute("INSERT INTO r16_lifecycle(campaign_id,invite_status,invite_until) VALUES(%s,'PENDING',clock_timestamp()+interval '48 hours')",(game,))
             return self.summary(self.member(c,game,uid),uid)
     def accept(self,uid,key):
         with self.tx() as c:
             row=self.member(c,key,uid,True)
             if row['owner_id']==uid:raise Conflict('partner must accept')
             if row['accepted_at'] is None:
+                if self.summary(row,uid)['invite_status']!='PENDING':raise Conflict('invitation inactive')
                 x=Campaign(row['seed'],row['scenario'],self.members(c,key))
                 raw=x.export_private()
                 c.execute('UPDATE r16_campaigns SET envelope=%s,accepted_at=now(),updated_at=now() WHERE id=%s',(raw,key))
+                c.execute("UPDATE r16_lifecycle SET invite_status='ACCEPTED',decision_until=clock_timestamp()+%s WHERE campaign_id=%s",(self.duration(x),key))
+            return self.summary(self.member(c,key,uid),uid)
+    @staticmethod
+    def duration(x):return timedelta(hours=2 if x.session.crisis() else 24)
+    def invitation(self,uid,key,action):
+        if action not in ('decline','cancel'):raise ValueError('invalid invitation action')
+        with self.tx() as c:
+            row=self.member(c,key,uid,True)
+            if (action=='cancel')!=(row['owner_id']==uid):raise Conflict('wrong invitation role')
+            status='DECLINED' if action=='decline' else 'CANCELLED'
+            if row['invite_status']==status:return self.summary(row,uid)
+            if self.summary(row,uid)['invite_status']!='PENDING':raise Conflict('invitation inactive')
+            c.execute('UPDATE r16_lifecycle SET invite_status=%s WHERE campaign_id=%s',(status,key))
+            return self.summary(self.member(c,key,uid),uid)
+    def renew(self,uid,key,revision,deadline):
+        if type(revision) is not int or type(deadline) is not str:raise ValueError('invalid renewal')
+        with self.tx() as c:
+            row=self.member(c,key,uid,True);status=self.summary(row,uid)
+            if revision!=row['revision'] or deadline!=status['decision_until'] or not status['deadline_expired']:raise Conflict('stale or premature renewal')
+            x=self.load(c,row)
+            if x.session.finished():raise Conflict('campaign ended')
+            col='renew_cb' if row['role']=='cb' else 'renew_fin'
+            c.execute('UPDATE r16_lifecycle SET '+col+'=true WHERE campaign_id=%s',(key,))
+            row=self.member(c,key,uid)
+            if row['renew_cb'] and row['renew_fin']:
+                c.execute('UPDATE r16_lifecycle SET decision_until=clock_timestamp()+%s,renew_cb=false,renew_fin=false WHERE campaign_id=%s',(self.duration(x),key))
             return self.summary(self.member(c,key,uid),uid)
     def load(self,c,row):
         if row['accepted_at'] is None or row['envelope'] is None:raise Conflict('waiting for partner')
-        try:x=restore_private(row['envelope'])
+        ck=c.execute('SELECT packed FROM r16_checkpoints WHERE campaign_id=%s AND revision<=%s',(row['id'],row['revision'])).fetchone()
+        try:x=restore_with_fallback(row['envelope'],ck['packed'] if ck else None)
         except (ValueError,TypeError,KeyError,OverflowError) as exc:raise Unavailable('invalid private save') from exc
         if x.revision!=row['revision'] or x.seed!=row['seed'] or x.scenario!=row['scenario'] or x.players!=self.members(c,row['id']):
             raise Unavailable('save metadata mismatch')
@@ -183,6 +225,7 @@ class ResearchDB(DB):
                 if not compare_digest(receipt['request_hash'],fingerprint):raise Conflict('request key reused')
                 return {k:receipt[k] for k in ('revision','result_revision','outcome')}
             if row['revision']!=revision:raise Conflict('stale revision')
+            if self.summary(row,uid)['deadline_expired']:raise Conflict('deadline expired')
             if c.execute('SELECT 1 FROM r16_receipts WHERE campaign_id=%s AND role=%s AND revision=%s',(key,role,revision)).fetchone():
                 raise Conflict('already submitted')
             x=self.load(c,row)
@@ -190,6 +233,12 @@ class ResearchDB(DB):
             outcome=x.submit(uid,role,revision,move)
             raw=x.export_private()
             c.execute('UPDATE r16_campaigns SET envelope=%s,revision=%s,updated_at=now() WHERE id=%s',(raw,x.revision,key))
+            if outcome=='COMMITTED':
+                c.execute('UPDATE r16_lifecycle SET decision_until=clock_timestamp()+%s,renew_cb=false,renew_fin=false WHERE campaign_id=%s',(self.duration(x),key))
+                if x.revision%INTERVAL==0:
+                    try:packed=make_checkpoint(x)
+                    except (ValueError,TypeError,OverflowError,RecursionError):LOG.warning('Checkpoint not created; journal retained')
+                    else:c.execute('INSERT INTO r16_checkpoints(campaign_id,revision,packed) VALUES(%s,%s,%s) ON CONFLICT(campaign_id) DO UPDATE SET revision=excluded.revision,packed=excluded.packed,created_at=now()',(key,x.revision,packed))
             c.execute("""INSERT INTO r16_receipts(campaign_id,role,request_key,request_hash,revision,result_revision,outcome)
                  VALUES(%s,%s,%s,%s,%s,%s,%s)""",(key,role,request,fingerprint,revision,x.revision,outcome))
             return {'revision':revision,'result_revision':x.revision,'outcome':outcome}
