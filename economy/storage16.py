@@ -36,7 +36,7 @@ class ResearchDB(DB):
         self.database=cfg['dbname']
         super().__init__(dsn)
     @contextmanager
-    def tx(self):
+    def tx(self,require_schema=True):
         with super().tx() as c:
             if c.execute('SELECT current_database() AS name').fetchone()['name']!=self.database:
                 raise Unavailable('wrong database')
@@ -45,9 +45,10 @@ class ResearchDB(DB):
             if c.execute("SELECT EXISTS(SELECT 1 FROM pg_class WHERE relname LIKE 'eg\\_%' ESCAPE '\\' AND relkind IN ('r','p')) AS legacy").fetchone()['legacy']:
                 raise Unavailable('legacy database detected')
             c.execute("SET LOCAL search_path TO public, pg_catalog")
+            if require_schema:self.check_schema(c)
             yield c
     def init(self):
-        with self.tx() as c:
+        with self.tx(require_schema=False) as c:
             c.execute('SELECT pg_advisory_xact_lock(6041602)')
             if c.execute("SELECT to_regclass('public.r16_meta') AS rel").fetchone()['rel']:
                 self.check_schema(c)
@@ -57,7 +58,7 @@ class ResearchDB(DB):
         row=c.execute('SELECT schema_version FROM r16_meta WHERE singleton').fetchone()
         if not row or row['schema_version']!=1:raise Unavailable('unsupported schema')
     def health(self):
-        with self.tx() as c:self.check_schema(c)
+        with self.tx():pass
     def rate_limit(self,key,limit=12):
         with self.tx() as c:
             c.execute('DELETE FROM r16_auth_limits WHERE until_at<=now()')
