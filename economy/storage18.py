@@ -47,8 +47,8 @@ class ResearchDB(DB):
             # Reject a database containing legacy game tables even if named
             # like a research DB. Never run DDL or touch any legacy table.
             if c.execute("SELECT EXISTS(SELECT 1 FROM pg_class WHERE relname LIKE 'eg\\_%' ESCAPE '\\' AND relkind IN ('r','p')) AS legacy").fetchone()['legacy']:
-            if c.execute("SELECT EXISTS(SELECT 1 FROM pg_class WHERE left(relname,4)='r16_' AND relkind IN ('r','p')) AS prior").fetchone()['prior']:raise Unavailable('previous research database detected')
                 raise Unavailable('legacy database detected')
+            if c.execute("SELECT EXISTS(SELECT 1 FROM pg_class WHERE left(relname,4)='r16_' AND relkind IN ('r','p')) AS prior").fetchone()['prior']:raise Unavailable('previous research database detected')
             c.execute("SET LOCAL search_path TO public, pg_catalog")
             if require_schema:
                 self.check_schema(c)
