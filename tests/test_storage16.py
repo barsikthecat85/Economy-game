@@ -150,3 +150,44 @@ class Storage16Test(unittest.TestCase):
         # Cookie belongs to distinct research app; not valid after logout.
         old=TestClient(app,base_url=ORIGIN,cookies={COOKIE:cookies})
         self.assertEqual(old.get('/api/v1/me').status_code,401)
+
+    def test_invite_expiry_decline_cancel_and_deadline_renewal(self):
+        a,b,c=self.users()
+        def create(name):return self.db.create(a['id'],key(),name,'cb','credit_crisis',b['login'])['id']
+        declined=create('Отклонение')
+        with self.assertRaises(Conflict):self.db.invitation(a['id'],declined,'decline')
+        self.assertEqual(self.db.invitation(b['id'],declined,'decline')['invite_status'],'DECLINED')
+        self.assertEqual(self.db.invitation(b['id'],declined,'decline')['invite_status'],'DECLINED')
+        with self.assertRaises(Conflict):self.db.accept(b['id'],declined)
+        cancelled=create('Отмена')
+        self.assertEqual(self.db.invitation(a['id'],cancelled,'cancel')['invite_status'],'CANCELLED')
+        expired=create('Истечение')
+        with self.db.tx() as conn:conn.execute("UPDATE r16_lifecycle SET invite_until=clock_timestamp()-interval '1 second' WHERE campaign_id=%s",(expired,))
+        self.assertEqual(self.db.view(b['id'],expired)['invite_status'],'EXPIRED')
+        with self.assertRaises(Conflict):self.db.accept(b['id'],expired)
+        gid=create('Кризис');start=self.db.accept(b['id'],gid)
+        self.assertFalse(start['deadline_expired'])
+        ka=key();receipt=self.db.submit(a['id'],gid,ka,0,empty('cb'))
+        with self.db.tx() as conn:conn.execute("UPDATE r16_lifecycle SET decision_until=clock_timestamp()-interval '1 second' WHERE campaign_id=%s",(gid,))
+        state=self.db.view(a['id'],gid);due=state['decision_until']
+        self.assertTrue(state['deadline_expired'])
+        self.assertEqual(self.db.submit(a['id'],gid,ka,0,empty('cb')),receipt)
+        with self.assertRaises(Conflict):self.db.submit(b['id'],gid,key(),0,empty('fin'))
+        self.assertTrue(self.db.renew(a['id'],gid,0,due)['renew_requested'])
+        self.assertTrue(self.db.view(a['id'],gid)['state']['submitted'])
+        self.assertFalse(self.db.renew(b['id'],gid,0,due)['deadline_expired'])
+        with self.assertRaises(Conflict):self.db.renew(b['id'],gid,0,due)
+        self.assertEqual(self.db.submit(b['id'],gid,key(),0,empty('fin'))['outcome'],'COMMITTED')
+        self.assertEqual(self.db.view(a['id'],gid)['revision'],1)
+    def test_checkpoint_transaction_and_fallback(self):
+        a,b,c,gid=self.campaign()
+        for i in range(9):
+            self.db.submit(a['id'],gid,key(),i,empty('cb'))
+            self.db.submit(b['id'],gid,key(),i,empty('fin'))
+        with self.db.tx() as conn:
+            ck=conn.execute('SELECT revision,packed FROM r16_checkpoints WHERE campaign_id=%s',(gid,)).fetchone()
+            self.assertEqual(ck['revision'],8);self.assertGreater(len(ck['packed']),0)
+            row=self.db.member(conn,gid,a['id'])
+            self.assertEqual(self.db.load(conn,row).export_private(),restore_private(row['envelope']).export_private())
+            conn.execute('UPDATE r16_checkpoints SET packed=%s WHERE campaign_id=%s',(b'bad',gid))
+        self.assertEqual(ResearchDB(DSN).view(a['id'],gid)['revision'],9)
