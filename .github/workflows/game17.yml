@@ -1,0 +1,29 @@
+name: GAME-17 integrated research
+on:
+  push:
+    branches: [game-17-integrated-research]
+permissions:
+  contents: read
+concurrency:
+  group: game17-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  integrated:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_integrated17.py -v
+      - run: PYTHONPATH=. python tests/run_game17.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game17-report
+          path: game17-report.json
+          if-no-files-found: error
+          retention-days: 30
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/browser_game17.py
