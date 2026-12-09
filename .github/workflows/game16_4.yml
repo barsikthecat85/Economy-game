@@ -1,0 +1,77 @@
+name: GAME-16.4 paired research
+on:
+  push:
+    branches: [game-16-4-paired-balance]
+    paths:
+      - '.github/workflows/game16_4.yml'
+      - 'economy/research16_4.py'
+      - 'economy/report16_4.py'
+      - 'research/game16_4_protocol.json'
+      - 'tests/test_research16_4.py'
+permissions:
+  contents: read
+concurrency:
+  group: game16-4-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Protocol and policy tests
+        run: python -m unittest discover -s tests -p test_research16_4.py -v
+      - name: Two full paths before releasing matrix
+        run: |
+          python - <<'PY'
+          from economy.research16_4 import run_campaign
+          for p in ('status_quo','coordinated'):
+              r=run_campaign(160400,'credit_crisis',p)
+              print('GAME164_SMOKE',p,r['months'],r['cap_gdp_pct'],len(r['forecasts']),flush=True)
+          PY
+  matrix:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 10
+      matrix:
+        shard: [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Thirty full paths, twenty-five matched pairs
+        run: python -m economy.research16_4 --shard ${{ matrix.shard }} --output shard-${{ matrix.shard }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game164-shard-${{ matrix.shard }}
+          path: shard-${{ matrix.shard }}.json
+          if-no-files-found: error
+          retention-days: 14
+  aggregate:
+    needs: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: game164-shard-*
+          path: paired
+      - name: Validate 600 paths and 500 pairs, evaluate holdout
+        run: python -m economy.report16_4 --input paired --output game16_4_report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: game164-complete-report
+          path: game16_4_report.json
+          if-no-files-found: error
+          retention-days: 30
