@@ -57,13 +57,22 @@ def decode(node,depth=0):
     if factory is None:raise ValueError('unknown checkpoint tag')
     return factory(decode(v,depth+1) for v in node[1])
 
+def ordered_state(obj):
+    # Preserve dictionary insertion order as well as exact types. The canonical
+    # state checksum sorts mappings, but future engine iteration may use order.
+    if type(obj) is dict:return ['map',[[ordered_state(k),ordered_state(v)] for k,v in obj.items()]]
+    if is_dataclass(obj):
+        return ['dataclass',type(obj).__module__,type(obj).__qualname__,[[f.name,ordered_state(getattr(obj,f.name))] for f in fields(obj)]]
+    if type(obj) in (list,tuple):return [type(obj).__name__,[ordered_state(v) for v in obj]]
+    return private_state(obj)
+
 def make_checkpoint(campaign):
     if not campaign.revision or campaign.pending:raise ValueError('checkpoint requires committed boundary')
-    state=private_state(campaign.session)
+    state=ordered_state(campaign.session)
     anchor=campaign.history[-1]['state_sha256']
-    if digest(state)!=anchor:raise ValueError('checkpoint state mismatch')
+    if state_digest(campaign.session)!=anchor:raise ValueError('checkpoint state mismatch')
     payload={'format':1,'engine':VERSION,'source':SOURCE_REVISION,'manifest':campaign.source,
-             'revision':campaign.revision,'prefix_sha256':digest(campaign.history),'state_sha256':anchor,'state':state}
+             'revision':campaign.revision,'prefix_sha256':digest(campaign.history),'state_sha256':anchor,'ordered_sha256':digest(state),'state':state}
     raw=canonical(payload).encode('utf-8')
     if len(raw)>MAX_RAW:raise ValueError('checkpoint too large')
     packed=zlib.compress(raw,3)
@@ -87,10 +96,10 @@ def restore_fast(raw,packed):
     history=p['history'];rev=p['revision']
     if type(rev) is not int or type(history) is not list or not 0<=rev<=MAX_STEPS or rev!=len(history):raise ValueError('invalid history')
     ck=unpack(packed)
-    exact(ck,('format','engine','source','manifest','revision','prefix_sha256','state_sha256','state'))
+    exact(ck,('format','engine','source','manifest','revision','prefix_sha256','state_sha256','ordered_sha256','state'))
     n=ck['revision']
     if type(n) is not int or not 1<=n<=rev or ck['format']!=1 or ck['engine']!=VERSION or ck['source']!=SOURCE_REVISION or ck['manifest']!=p['manifest_sha256']:raise ValueError('invalid checkpoint version')
-    if digest(history[:n])!=ck['prefix_sha256'] or history[n-1]['state_sha256']!=ck['state_sha256'] or digest(ck['state'])!=ck['state_sha256']:raise ValueError('checkpoint anchor mismatch')
+    if digest(history[:n])!=ck['prefix_sha256'] or history[n-1]['state_sha256']!=ck['state_sha256'] or digest(ck['state'])!=ck['ordered_sha256']:raise ValueError('checkpoint anchor mismatch')
     x=Campaign(p['seed'],p['scenario'],p['players'])
     if x.source!=p['manifest_sha256']:raise ValueError('manifest mismatch')
     session=decode(ck['state'])
