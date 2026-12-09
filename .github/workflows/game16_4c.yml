@@ -1,0 +1,78 @@
+name: GAME-16.4C structural sensitivity
+on:
+  push:
+    branches: [game-16-4c-structural-engine]
+    paths:
+      - '.github/workflows/game16_4c.yml'
+      - 'economy/structural_session16.py'
+      - 'economy/terminal16_4c.py'
+      - 'economy/research16_4c.py'
+      - 'tests/test_structural_session16.py'
+      - 'tests/browser_structural16.py'
+permissions:
+  contents: read
+concurrency:
+  group: structural-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_structural_session16.py -v
+      - name: Complete reference and candidate
+        run: |
+          python - <<'PY'
+          from economy.research16_4c import run
+          for v in ('reference','candidate'):
+              r=run(165000,'baseline','market_development',v)
+              print('GAME164C_SMOKE',v,len(r['months']),r['months'][-1],flush=True)
+          PY
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/browser_structural16.py
+  matrix:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        scenario: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m economy.research16_4c shard --index ${{ matrix.scenario }} --output structural-${{ matrix.scenario }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: structural-${{ matrix.scenario }}
+          path: structural-${{ matrix.scenario }}.json
+          if-no-files-found: error
+          retention-days: 14
+  aggregate:
+    needs: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: structural-*
+          path: structural
+      - run: python -m economy.research16_4c aggregate --input structural --output structural-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: structural-report
+          path: structural-report.json
+          if-no-files-found: error
+          retention-days: 30

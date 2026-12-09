@@ -344,8 +344,8 @@ document.querySelectorAll('[data-series]').forEach(c=>{
 document.querySelectorAll('[data-point]').forEach(p=>['focus','mouseenter','click'].forEach(ev=>p.addEventListener(ev,()=>{let point=document.getElementById('chart-point');if(point)point.textContent=p.dataset.point})));
 document.getElementById('journal-search').addEventListener('input',ev=>document.querySelectorAll('#journal tbody tr').forEach(r=>r.hidden=!r.textContent.toLowerCase().includes(ev.target.value.toLowerCase())));
 """
-def serve(role,port):
-    app=Headquarters(role)
+def serve(role,port,headquarters=None):
+    app=Headquarters(role) if headquarters is None else headquarters
     class Handler(BaseHTTPRequestHandler):
         def send_page(self,status=200,error=False):
             body=app.page(error).encode()
