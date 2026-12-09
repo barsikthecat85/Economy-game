@@ -1,0 +1,74 @@
+name: GAME-16.4B transmission
+on:
+  push:
+    branches: [game-16-4b-transmission-audit]
+    paths:
+      - '.github/workflows/game16_4b.yml'
+      - 'economy/research16_4b.py'
+      - 'economy/structural16_4b.py'
+      - 'research/game16_4b_transmission_protocol.json'
+      - 'tests/test_structural16_4b.py'
+permissions:
+  contents: read
+concurrency:
+  group: transmission-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  smoke:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m unittest discover -s tests -p test_structural16_4b.py -v
+      - name: Complete reference and all interventions for one seed
+        run: |
+          python - <<'PY'
+          from economy.research16_4b import run,NAMES
+          for name in NAMES:
+              r=run(164200,'baseline',name)
+              print('GAME164B_SMOKE',name,len(r['months']),r['intervention'],flush=True)
+          PY
+  matrix:
+    needs: smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      max-parallel: 4
+      matrix:
+        scenario: [0,1,2,3]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m economy.research16_4b shard --index ${{ matrix.scenario }} --output transmission-${{ matrix.scenario }}.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transmission-${{ matrix.scenario }}
+          path: transmission-${{ matrix.scenario }}.json
+          if-no-files-found: error
+          retention-days: 14
+  aggregate:
+    needs: matrix
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: transmission-*
+          path: transmission
+      - run: python -m economy.research16_4b aggregate --input transmission --output transmission-report.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: transmission-report
+          path: transmission-report.json
+          if-no-files-found: error
+          retention-days: 30
