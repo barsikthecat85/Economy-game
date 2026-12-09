@@ -15,9 +15,9 @@ LABELS={'global_supply':'Нарушение мировых поставок сы
         'digital':'Недоступность цифровых сервисов','power':'Перебои энергоснабжения',
         'logistics':'Нарушение логистических услуг'}
 HELP={
-'fuel_shortage_pct':'Неудовлетворённый спрос на топливо, % условного обычного спроса. После использования запаса и замещения. Не статистика реального рынка.',
+'fuel_shortage_pct':'Неудовлетворённый спрос на топливо, % условного обычного спроса. После использования условного запаса. Не статистика реального рынка.',
 'fuel_inventory_days':'Условный запас топлива в днях нормального спроса. Не фактические резервы.',
-'fuel_cost_pressure':'Условная надбавка к внутренней стоимости топлива, %. Может расти независимо от мировой цены нефти.',
+'fuel_cost_pressure':'Условная надбавка к внутренней стоимости топлива, %. Включает частичный перенос мировой нефтяной надбавки; внутренний дефицит может повышать цену независимо от мировой нефти.',
 'global_oil_pressure':'Временная модельная надбавка к мировой цене нефти, логарифмические п.п. При восстановлении поставок снижается.',
 'digital_gap_pct':'Условный дефицит доступности цифровых услуг, %. Отражает потерю деловой активности, а не физический ущерб.',
 'power_gap_pct':'Условное сокращение доступности энергии, %.',
@@ -90,7 +90,7 @@ class Supply:
         assert abs(shortage+release-raw)<1e-10
         # Global supply shock is distinct from domestic fuel supply. Domestic
         # scarcity can persist even with unchanged world oil prices.
-        row={'fuel_shortage_pct':100*shortage,'fuel_cost_pressure':100*(.4*raw+.8*shortage),
+        row={'fuel_shortage_pct':100*shortage,'fuel_cost_pressure':100*(.4*raw+.8*shortage+.075*levels['global_supply']),
              'global_oil_pressure':100*.5*levels['global_supply'],
              'digital_gap_pct':100*levels['digital'],'power_gap_pct':100*levels['power'],
              'logistics_gap_pct':100*levels['logistics']}
