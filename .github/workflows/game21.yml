@@ -1,0 +1,48 @@
+name: GAME-21 command desk acceptance
+on:
+  push:
+    branches: [game-21-command-desk]
+permissions:
+  contents: read
+concurrency:
+  group: game21-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  solo:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: research18_test
+          POSTGRES_PASSWORD: local_research_ci_only
+          POSTGRES_DB: economy_research18_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U research18_test -d economy_research18_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      ECONOMY_RESEARCH18_TEST_DSN: postgresql://research18_test:local_research_ci_only@127.0.0.1:5432/economy_research18_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python -m pip install -r requirements-test.txt
+      - run: python -m unittest discover -s tests -p test_game21.py -v
+      - run: python -m unittest discover -s tests -p test_game20.py -v
+      - run: python -m unittest discover -s tests -p test_storage18.py -v
+      - run: python -m unittest discover -s tests -p test_path191.py -v
+      - run: python -m playwright install --with-deps chromium
+      - run: PYTHONPATH=. python tests/browser_command21.py
+      - name: Retained cooperative browser and nginx regression
+        run: |
+          if ! command -v nginx >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y nginx; fi
+          PYTHONPATH=. python tests/proxy_path191.py
+      - run: PYTHONPATH=. python tests/run_game20.py
+      - name: Validate release image without starting production
+        run: |
+          docker build --file deploy/game19/Dockerfile --tag economy-game21-ci:test .
+          docker run --rm --entrypoint python economy-game21-ci:test -c 'from economy.saves18 import verify_engine; print("GAME21 MANIFEST",verify_engine()); from economy.server18 import build_app; a=build_app("dbname=economy_research18","https://stocks-lab.ru",base_path="/economy"); assert any(r.path=="/economy/api/v2/solo" for r in a.routes)'
