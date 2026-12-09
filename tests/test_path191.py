@@ -66,7 +66,7 @@ class Path191(unittest.TestCase):
         self.assertEqual(c.get(P+'/api/v2'+path+'/terminal').status_code,404)
         page=a.get(P+'/api/v2'+path+'/terminal')
         self.assertEqual(page.status_code,200)
-        for x in ('href="/economy/"','href="/economy/terminal18.css"','src="/economy/terminal18.js"'):self.assertIn(x,page.text)
+        for x in ('href="/economy/cooperative/"','href="/economy/terminal18.css"','src="/economy/terminal18.js"'):self.assertIn(x,page.text)
         self.assertNotIn('href="/"',page.text)
         self.assertEqual(a.get(P+'/terminal18.js').status_code,200)
         self.assertEqual(a.get(P+'/terminal18.css').status_code,200)

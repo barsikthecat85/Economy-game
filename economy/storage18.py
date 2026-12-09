@@ -15,6 +15,11 @@ from psycopg.conninfo import conninfo_to_dict
 from .persistence import DB, LOGIN, token, valid_token, digest as token_digest, password_hash, password_ok
 from .saves18 import Campaign, restore_private, digest, canonical, parse_move, VERSION, ROLES, MAX_STEPS, verify_engine
 from .macro_lab import SCENARIOS
+from .npc20 import office_move,VERSION as NPC_VERSION
+from .saves18 import empty
+
+NPC_ID='internal:npc20'
+NPC_LOGIN='!internal:npc20'
 from .headquarters15 import known_targets
 from .checkpoints18 import INTERVAL, make_checkpoint, restore_with_fallback
 from datetime import timedelta
@@ -55,7 +60,7 @@ class ResearchDB(DB):
             c.execute("SET LOCAL search_path TO public, pg_catalog")
             if require_schema:
                 self.check_schema(c)
-                if not c.execute("SELECT to_regclass('public.r18_lifecycle') IS NOT NULL AND to_regclass('public.r18_checkpoints') IS NOT NULL AS ready").fetchone()['ready']:raise Unavailable('research extension not initialized')
+                if not c.execute("SELECT to_regclass('public.r18_lifecycle') IS NOT NULL AND to_regclass('public.r18_checkpoints') IS NOT NULL AND to_regclass('public.r20_solo') IS NOT NULL AS ready").fetchone()['ready']:raise Unavailable('research extension not initialized')
             yield c
     def init(self):
         with self.tx(require_schema=False) as c:
@@ -81,15 +86,17 @@ class ResearchDB(DB):
         h=password_hash(password)
         with self.tx() as c:
             c.execute('SELECT pg_advisory_xact_lock(6041803)')
-            if c.execute('SELECT count(*) AS n FROM r18_users').fetchone()['n']>=max_users:return None
+            if c.execute('SELECT count(*) AS n FROM r18_users WHERE id<>%s',(NPC_ID,)).fetchone()['n']>=max_users:return None
             return c.execute('INSERT INTO r18_users(id,login,password_hash) VALUES(%s,%s,%s) ON CONFLICT(login) DO NOTHING RETURNING id,login',(token(),login,h)).fetchone()
     def authenticate(self,login,password):
+        if not LOGIN.fullmatch(login):return None
         with self.tx() as c:
             row=c.execute('SELECT id,login,password_hash FROM r18_users WHERE login=%s',(login,)).fetchone()
         h=row['password_hash'] if row else '00'*16+':'+'00'*32
         good=password_ok(password,h)
         return {'id':row['id'],'login':row['login']} if row and good else None
     def issue_session(self,uid):
+        if uid==NPC_ID:raise ValueError('internal participant')
         raw=token()
         with self.tx() as c:
             c.execute('SELECT id FROM r18_users WHERE id=%s FOR UPDATE',(uid,))
@@ -102,7 +109,7 @@ class ResearchDB(DB):
         if not valid_token(raw):return None
         with self.tx() as c:
             return c.execute("""SELECT u.id,u.login FROM r18_sessions s JOIN r18_users u ON u.id=s.user_id
-                 WHERE s.token_hash=%s AND s.expires_at>now()""",(token_digest(raw),)).fetchone()
+                 WHERE s.token_hash=%s AND s.expires_at>now() AND u.id<>%s""",(token_digest(raw),NPC_ID)).fetchone()
     def logout(self,raw):
         if valid_token(raw):
             with self.tx() as c:c.execute('DELETE FROM r18_sessions WHERE token_hash=%s',(token_digest(raw),))
@@ -115,7 +122,7 @@ class ResearchDB(DB):
             locked=c.execute("""SELECT g.id FROM r18_campaigns g JOIN r18_members m ON m.campaign_id=g.id
                 WHERE g.id=%s AND m.user_id=%s FOR UPDATE OF g""",(key,uid)).fetchone()
             if not locked:raise Missing('campaign')
-        row=c.execute("""SELECT g.*,m.role,l.invite_status,l.invite_until,l.decision_until,l.renew_cb,l.renew_fin,clock_timestamp() AS db_now FROM r18_campaigns g JOIN r18_members m ON m.campaign_id=g.id JOIN r18_lifecycle l ON l.campaign_id=g.id
+        row=c.execute("""SELECT g.*,m.role,s.policy_version AS solo_policy,l.invite_status,l.invite_until,l.decision_until,l.renew_cb,l.renew_fin,clock_timestamp() AS db_now FROM r18_campaigns g JOIN r18_members m ON m.campaign_id=g.id JOIN r18_lifecycle l ON l.campaign_id=g.id LEFT JOIN r20_solo s ON s.campaign_id=g.id
                  WHERE g.id=%s AND m.user_id=%s""",(key,uid)).fetchone()
         if not row:raise Missing('campaign')
         if row['engine']!=VERSION:raise Unavailable('unsupported engine')
@@ -125,16 +132,17 @@ class ResearchDB(DB):
     def summary(self,row,uid):
         status=row['invite_status']
         if status=='PENDING' and row['invite_until']<=row['db_now']:status='EXPIRED'
-        due=row['decision_until']
+        due=row['decision_until'];solo=row.get('solo_policy') is not None
+        if solo and row['solo_policy']!=NPC_VERSION:raise Unavailable('unsupported NPC policy')
         return {'id':row['id'],'name':row['name'],'role':row['role'],'scenario':row['scenario'],'engine':row['engine'],
-                'revision':row['revision'],'waiting':status!='ACCEPTED','owner':row['owner_id']==uid,
+                'mode':'solo' if solo else 'cooperative','revision':row['revision'],'waiting':status!='ACCEPTED','owner':row['owner_id']==uid,
                 'invite_status':status,'invite_until':row['invite_until'].isoformat(),
-                'decision_until':due.isoformat() if due else None,'deadline_expired':due is not None and due<=row['db_now'],
+                'decision_until':due.isoformat() if due else None,'deadline_expired':not solo and due is not None and due<=row['db_now'],
                 'renew_requested':row['renew_'+row['role']]}
     def list(self,uid):
         with self.tx() as c:
-            rows=c.execute("""SELECT g.id,g.name,g.scenario,g.engine,g.revision,g.accepted_at,g.owner_id,m.role,l.invite_status,l.invite_until,l.decision_until,l.renew_cb,l.renew_fin,clock_timestamp() AS db_now
-                 FROM r18_campaigns g JOIN r18_members m ON m.campaign_id=g.id JOIN r18_lifecycle l ON l.campaign_id=g.id
+            rows=c.execute("""SELECT g.id,g.name,g.scenario,g.engine,g.revision,g.accepted_at,g.owner_id,m.role,s.policy_version AS solo_policy,l.invite_status,l.invite_until,l.decision_until,l.renew_cb,l.renew_fin,clock_timestamp() AS db_now
+                 FROM r18_campaigns g JOIN r18_members m ON m.campaign_id=g.id JOIN r18_lifecycle l ON l.campaign_id=g.id LEFT JOIN r20_solo s ON s.campaign_id=g.id
                  WHERE m.user_id=%s ORDER BY g.created_at DESC""",(uid,)).fetchall()
             return [self.summary(r,uid) for r in rows]
     def create(self,uid,key,name,role,scenario,partner_login):
@@ -160,6 +168,30 @@ class ResearchDB(DB):
             other='fin' if role=='cb' else 'cb'
             c.execute('INSERT INTO r18_members VALUES(%s,%s,%s),(%s,%s,%s)',(game,role,uid,game,other,partner['id']))
             c.execute("INSERT INTO r18_lifecycle(campaign_id,invite_status,invite_until) VALUES(%s,'PENDING',clock_timestamp()+interval '48 hours')",(game,))
+            return self.summary(self.member(c,game,uid),uid)
+    def create_solo(self,uid,key,name,role):
+        request_key(key)
+        if uid==NPC_ID or type(name) is not str or not 1<=len(name.strip())<=64 or role not in ROLES:raise ValueError('invalid campaign')
+        name=name.strip();fingerprint=digest({'name':name,'role':role,'mode':'solo'})
+        with self.tx() as c:
+            c.execute('SELECT id FROM r18_users WHERE id=%s FOR UPDATE',(uid,))
+            prior=c.execute('SELECT id,creation_hash FROM r18_campaigns WHERE owner_id=%s AND creation_key=%s',(uid,key)).fetchone()
+            if prior:
+                if not compare_digest(prior['creation_hash'],fingerprint):raise Conflict('key reused')
+                return self.summary(self.member(c,prior['id'],uid),uid)
+            if c.execute("SELECT count(*) AS n FROM r18_members m JOIN r18_lifecycle l ON l.campaign_id=m.campaign_id WHERE m.user_id=%s AND (l.invite_status='ACCEPTED' OR (l.invite_status='PENDING' AND l.invite_until>clock_timestamp()))",(uid,)).fetchone()['n']>=8:raise Conflict('campaign quota')
+            # Reserved login is outside the public login grammar. No password,
+            # no session, no public registration or invitation path.
+            c.execute('INSERT INTO r18_users(id,login,password_hash) VALUES(%s,%s,%s) ON CONFLICT(id) DO NOTHING',(NPC_ID,NPC_LOGIN,'disabled'))
+            npc=c.execute('SELECT login,password_hash FROM r18_users WHERE id=%s',(NPC_ID,)).fetchone()
+            if npc!={'login':NPC_LOGIN,'password_hash':'disabled'}:raise Unavailable('internal identity collision')
+            game=token();seed=randbits(63);other='fin' if role=='cb' else 'cb'
+            x=Campaign(seed,'baseline',{role:uid,other:NPC_ID})
+            c.execute("""INSERT INTO r18_campaigns(id,owner_id,creation_key,creation_hash,name,engine,scenario,seed,envelope,accepted_at)
+                VALUES(%s,%s,%s,%s,%s,%s,'baseline',%s,%s,now())""",(game,uid,key,fingerprint,name,VERSION,seed,x.export_private()))
+            c.execute('INSERT INTO r18_members VALUES(%s,%s,%s),(%s,%s,%s)',(game,role,uid,game,other,NPC_ID))
+            c.execute("INSERT INTO r18_lifecycle(campaign_id,invite_status,invite_until,decision_until) VALUES(%s,'ACCEPTED',clock_timestamp(),clock_timestamp()+interval '24 hours')",(game,))
+            c.execute('INSERT INTO r20_solo(campaign_id,policy_version) VALUES(%s,%s)',(game,NPC_VERSION))
             return self.summary(self.member(c,game,uid),uid)
     def accept(self,uid,key):
         with self.tx() as c:
@@ -222,6 +254,9 @@ class ResearchDB(DB):
                 x=restore_with_fallback(raw,ck['packed'] if ck else None)
                 self._remember(key,raw,x)
         except (ValueError,TypeError,KeyError,OverflowError,RecursionError) as exc:raise Unavailable('invalid private save') from exc
+        if (NPC_ID in x.players.values()) != (row.get('solo_policy') is not None):raise Unavailable('inconsistent solo identity')
+        if row.get('solo_policy') is not None:
+            if row['solo_policy']!=NPC_VERSION or x.players.get(row['role'])==NPC_ID or x.players.get('fin' if row['role']=='cb' else 'cb')!=NPC_ID or x.pending:raise Unavailable('invalid solo metadata')
         if x.revision!=row['revision'] or x.seed!=row['seed'] or x.scenario!=row['scenario'] or x.players!=self.members(c,key):
             raise Unavailable('save metadata mismatch')
         return x
@@ -232,7 +267,7 @@ class ResearchDB(DB):
             if out['waiting']:return out
             x=self.load(c,row);role=row['role']
             v=x.public_view(uid,role)
-            v['observation_only']=not x._active() and not x.session.finished()
+            v['observation_only']=not x.session.finished() and (role not in x._active() if out['mode']=='solo' else not x._active())
             full=x.session.view();help=full['context_help']
             v['context_help']={'actions':{k:t for k,t in help['actions'].items() if t['role']==role},'metrics':help['metrics']}
             v['targets']=known_targets(x.session,full,role)
@@ -261,11 +296,19 @@ class ResearchDB(DB):
                 raise Conflict('already submitted')
             x=self.load(c,row)
             if role not in x._active() or x.session.finished():raise Conflict('office unavailable')
-            outcome=x.submit(uid,role,revision,move)
+            if row.get('solo_policy') is not None:
+                other='fin' if role=='cb' else 'cb'
+                # Decide before seeing the human proposal. Both moves are
+                # committed in the same DB transaction with one human receipt.
+                agent=office_move(x,other)
+                outcome=x.submit(uid,role,revision,move)
+                if outcome=='PENDING':outcome=x.submit(NPC_ID,other,revision,agent)
+                if outcome!='COMMITTED':raise Unavailable('solo barrier incomplete')
+            else:outcome=x.submit(uid,role,revision,move)
             return self._persist_receipt(c,key,role,request,revision,fingerprint,x,outcome)
 
     def observe(self,uid,key,request,revision):
-        """One explicit spectator step only after both offices have departed."""
+        """One explicit spectator step after human departure (both in coop)."""
         request_key(request)
         if type(revision) is not int or not 0<=revision<MAX_STEPS:raise ValueError('invalid revision')
         fingerprint=digest({'revision':revision,'operation':'observe'})
@@ -278,8 +321,16 @@ class ResearchDB(DB):
                 return {k:receipt[k] for k in ('revision','result_revision','outcome')}
             if row['revision']!=revision:raise Conflict('stale revision')
             x=self.load(c,row)
-            if x._active() or x.pending or x.session.finished():raise Conflict('observation unavailable')
-            x.advance_departed(revision)
+            if x.pending or x.session.finished():raise Conflict('observation unavailable')
+            if row.get('solo_policy') is not None:
+                if role in x._active():raise Conflict('observation unavailable')
+                other='fin' if role=='cb' else 'cb'
+                if other in x._active():
+                    if x.submit(NPC_ID,other,revision,office_move(x,other))!='COMMITTED':raise Unavailable('solo observation incomplete')
+                else:x.advance_departed(revision)
+            else:
+                if x._active():raise Conflict('observation unavailable')
+                x.advance_departed(revision)
             return self._persist_receipt(c,key,role,request,revision,fingerprint,x,'COMMITTED')
 
     def _persist_receipt(self,c,key,role,request,revision,fingerprint,x,outcome):

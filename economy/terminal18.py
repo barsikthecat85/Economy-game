@@ -40,9 +40,14 @@ class CooperativeHeadquarters(Headquarters):
         for k,(title,heading,fields) in GROUPS.items():
             body=panel('game17-'+k,heading,fields,HELP,data,stamp(report)+' · ВВП: '+gdp['period'])
             page=insert(page,k,title,body)
+        solo=network.get('mode')=='solo'
+        if solo:
+            page=page.replace('Совместный исследовательский штаб 16','Одиночный экономический штаб').replace('Совместная исследовательская партия · отдельная БД. Данные вымышлены.','Одиночная кампания · автоматическое сохранение после каждого хода. Будущие события неизвестны. Данные вымышлены.')
+            page=page.replace(' · Срок UTC: '+e(network['decision_until']),' · Без ограничения времени')
+            page=page.replace(info('Срок решения','24 часа в обычном режиме, 2 часа в кризисе. Просрочка приостанавливает кампанию без автоматического изменения экономики; оба участника могут согласовать продление.'),info('Одиночная кампания','Компьютерное ведомство принимает решения на основе доступных ему опубликованных сведений. Время между ходами не ограничено.'))
         if network.get('observation_only'):
-            explanation=info('Режим наблюдения','Полномочия обоих игроков прекращены. Следующий ход выполняется без ваших решений, с обычными автоматическими действиями институтов. Один запрос — один ход.')
-            page=page.replace('<p id="network-barrier">Полномочия прекращены.</p>','<p id="network-barrier">Оба игрока утратили полномочия. Доступно наблюдение.</p>')
+            explanation=info('Режим наблюдения','Ваши полномочия прекращены. Компьютерное ведомство и институты продолжают работу без ваших решений.' if solo else 'Полномочия обоих игроков прекращены. Следующий ход выполняется без ваших решений, с обычными автоматическими действиями институтов. Один запрос — один ход.')
+            page=page.replace('<p id="network-barrier">Полномочия прекращены.</p>','<p id="network-barrier">Ваши полномочия прекращены. Доступно наблюдение.</p>' if solo else '<p id="network-barrier">Оба игрока утратили полномочия. Доступно наблюдение.</p>')
             page=page.replace('<p id="network-message"', '<button id="network-observe" type="button">Следующий ход наблюдения</button>'+explanation+'<p id="network-message"')
             # No fiscal/monetary decision controls and no deadline renewal needed.
             import re

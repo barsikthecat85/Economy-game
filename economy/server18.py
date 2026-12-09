@@ -103,9 +103,13 @@ def build_app(dsn=None,origin=None,secure=None,base_path=None):
         def canonical_index():return RedirectResponse(prefix+'/',status_code=308)
     @app.get(prefix+'/')
     def index():
-        if not prefix:return FileResponse(ASSETS/'index.html')
-        page=(ASSETS/'index.html').read_text(encoding='utf-8')
-        return HTMLResponse(page.replace('href="/research18.css"','href="'+prefix+'/research18.css"').replace('src="/research18.js"','src="'+prefix+'/research18.js"'))
+        return lobby('solo.html')
+    @app.get(prefix+'/cooperative/')
+    def cooperative_index():return lobby('index.html')
+    def lobby(filename):
+        if not prefix:return FileResponse(ASSETS/filename)
+        page=(ASSETS/filename).read_text(encoding='utf-8')
+        return HTMLResponse(page.replace('href="/research18.css"','href="'+prefix+'/research18.css"').replace('src="/research18.js"','src="'+prefix+'/research18.js"').replace('href="/cooperative/"','href="'+prefix+'/cooperative/"').replace('href="/"','href="'+prefix+'/"'))
     @app.get(prefix+'/research18.js')
     def js():return FileResponse(ASSETS/'research18.js',media_type='application/javascript')
     @app.get(prefix+'/research18.css')
@@ -132,6 +136,10 @@ def build_app(dsn=None,origin=None,secure=None,base_path=None):
         return r
     @app.get(api+'/campaigns')
     def campaigns(u=Depends(user)):return {'campaigns':db.list(u['id'])}
+    @app.post(api+'/solo',status_code=201)
+    def solo(data=Depends(body),u=Depends(user)):
+        exact(data,('request_id','name','role'))
+        return db.create_solo(u['id'],data['request_id'],data['name'],data['role'])
     @app.post(api+'/campaigns',status_code=201)
     def create(data=Depends(body),u=Depends(user)):
         exact(data,('request_id','name','role','scenario','partner_login'))
@@ -159,9 +167,10 @@ def build_app(dsn=None,origin=None,secure=None,base_path=None):
                         'actions':', '.join(o['kind'] for o in record['moves'][role]['orders']) or 'Нет заявок',
                         'fiscal_changes':record['moves'][role]['decision'] if role=='fin' else {},
                         'next_date':record['next_date']} for record in x.history]
-            page=h.page(network=status|{'submitted':role in x.pending,'observation_only':not x._active() and not x.session.finished()})
+            page=h.page(network=status|{'submitted':role in x.pending,'observation_only':not x.session.finished() and (role not in x._active() if status['mode']=='solo' else not x._active())})
+            if status['mode']=='cooperative':page=page.replace('href="/"','href="/cooperative/"')
             if prefix:
-                page=page.replace('href="/terminal18.css"','href="'+prefix+'/terminal18.css"').replace('src="/terminal18.js"','src="'+prefix+'/terminal18.js"').replace('href="/"','href="'+prefix+'/"')
+                page=page.replace('href="/terminal18.css"','href="'+prefix+'/terminal18.css"').replace('src="/terminal18.js"','src="'+prefix+'/terminal18.js"').replace('href="/"','href="'+prefix+'/"').replace('href="/cooperative/"','href="'+prefix+'/cooperative/"')
             return HTMLResponse(page)
     @app.get(api+'/campaigns/{key}')
     def game(key:str,u=Depends(user)):return db.view(u['id'],key)
