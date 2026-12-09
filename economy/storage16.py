@@ -104,10 +104,16 @@ class ResearchDB(DB):
             with self.tx() as c:c.execute('DELETE FROM r16_sessions WHERE token_hash=%s',(token_digest(raw),))
     def member(self,c,key,uid,lock=False):
         if not valid_token(key):raise Missing('campaign')
+        if lock:
+            # Acquire the campaign lock first, then read a fresh READ COMMITTED
+            # snapshot. Joining lifecycle in the locking statement can return
+            # stale renewal flags if another transaction only changes lifecycle.
+            locked=c.execute("""SELECT g.id FROM r16_campaigns g JOIN r16_members m ON m.campaign_id=g.id
+                WHERE g.id=%s AND m.user_id=%s FOR UPDATE OF g""",(key,uid)).fetchone()
+            if not locked:raise Missing('campaign')
         row=c.execute("""SELECT g.*,m.role,l.invite_status,l.invite_until,l.decision_until,l.renew_cb,l.renew_fin,clock_timestamp() AS db_now FROM r16_campaigns g JOIN r16_members m ON m.campaign_id=g.id JOIN r16_lifecycle l ON l.campaign_id=g.id
-                 WHERE g.id=%s AND m.user_id=%s"""+(' FOR UPDATE OF g' if lock else ''),(key,uid)).fetchone()
+                 WHERE g.id=%s AND m.user_id=%s""",(key,uid)).fetchone()
         if not row:raise Missing('campaign')
-        if lock:row['db_now']=c.execute('SELECT clock_timestamp() AS now').fetchone()['now']
         if row['engine']!=VERSION:raise Unavailable('unsupported engine')
         return row
     def members(self,c,key):
