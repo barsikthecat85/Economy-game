@@ -149,13 +149,17 @@ def build_app(dsn=None,origin=None,secure=None):
                         'actions':', '.join(o['kind'] for o in record['moves'][role]['orders']) or 'Нет заявок',
                         'fiscal_changes':record['moves'][role]['decision'] if role=='fin' else {},
                         'next_date':record['next_date']} for record in x.history]
-            return HTMLResponse(h.page(network=status|{'submitted':role in x.pending}))
+            return HTMLResponse(h.page(network=status|{'submitted':role in x.pending,'observation_only':not x._active() and not x.session.finished()}))
     @app.get(API+'/campaigns/{key}')
     def game(key:str,u=Depends(user)):return db.view(u['id'],key)
     @app.post(API+'/campaigns/{key}/decisions')
     def move(key:str,data=Depends(body),u=Depends(user)):
         exact(data,('request_id','revision','move'))
         return db.submit(u['id'],key,data['request_id'],data['revision'],data['move'])
+    @app.post(API+'/campaigns/{key}/observe')
+    def observe(key:str,data=Depends(body),u=Depends(user)):
+        exact(data,('request_id','revision'))
+        return db.observe(u['id'],key,data['request_id'],data['revision'])
     return app
 
 def factory():return build_app()
